@@ -4,6 +4,7 @@
 * Author      : 
 * History     :
 *******************************************************************************/
+#include <stdio.h>
 #include "MyDefine.h"
 #include "PioGen.h"
 
@@ -816,6 +817,81 @@ void ShutdownTest(void)
       __Bios(PWRCTRL, DSBL);
   }
   
+}
+
+/*******************************************************************************
+* FunctionName : AboutStr
+* Description  : Copy a BIOS info string (max 20 chars) to Dst, "?" if invalid
+*******************************************************************************/
+static void AboutStr(u8 *Dst, u32 Ptr)
+{
+  u8 i = 0;
+  const u8 *p = (const u8 *)Ptr;
+
+  if (((Ptr >= 0x08000000) && (Ptr < 0x08080000)) ||
+      ((Ptr >= 0x20000000) && (Ptr < 0x20010000)))
+  {
+    while ((i < 20) && (p[i] >= ' ') && (p[i] < 0x7F))
+    {
+      Dst[i] = p[i];
+      i++;
+    }
+  }
+  if (i == 0) Dst[i++] = '?';
+  Dst[i] = 0;
+}
+
+static void AboutLine(u8 Row, const char *Label, const u8 *Val)
+{
+  u16 y = 224 - 14 * Row;
+
+  Set_Color(DAR, CYN_);
+  Show_Str6x8(12, y, PRN, THIN, (u8 *)Label);
+  Set_Color(DAR, WHT);
+  Show_Str6x8(12 + 6 * 9, y, PRN, THIN, (u8 *)Val);
+}
+
+/*******************************************************************************
+* FunctionName : ShowAbout
+* Description  : Full screen author, donation, hardware and software info.
+*                Returns on K3 or K4.
+*******************************************************************************/
+void ShowAbout(void)
+{
+  u8 s[24], n[12];
+
+  Clr_Scrn(DAR);
+  Set_Color(DAR, YEL);
+  Show_Str6x8(12, 224, PRN, BOLD, (u8 *)"LA104 About");
+
+  AboutLine(1, "Author   ", (u8 *)"Niel Nielsen");
+  AboutLine(2, "Web      ", (u8 *)"sec1.dk");
+  AboutLine(3, "Code     ", (u8 *)"github.com/nieldk/LA104");
+  AboutLine(4, "Donate   ", (u8 *)"paypal.me/nieldk");
+
+  Set_Color(DAR, YEL);
+  Show_Str6x8(12, 224 - 14 * 6, PRN, BOLD, (u8 *)"Hardware");
+  AboutStr(s, __Bios(SYSINFO, PRODUCT));
+  AboutLine(7, "Product  ", s);
+  AboutStr(s, __Bios(SYSINFO, HDW_VER));
+  AboutLine(8, "HW rev   ", s);
+  AboutStr(s, __Bios(SYSINFO, MCU_TYP));
+  AboutLine(9, "MCU      ", s);
+  AboutStr(s, __Bios(SYSINFO, DFU_VER));
+  AboutLine(10, "DFU      ", s);
+  sprintf((char *)n, "%u", (u16)__Bios(SYSINFO, PRDT_SN));
+  AboutLine(11, "Serial   ", n);
+
+  Set_Color(DAR, YEL);
+  Show_Str6x8(12, 224 - 14 * 13, PRN, BOLD, (u8 *)"Software");
+  AboutLine(14, "Build    ", (u8 *)(__DATE__ " " __TIME__));
+
+  Set_Color(DAR, GRAY);
+  Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back");
+
+  gKeyActv = 0;
+  while ((*(volatile u16 *)&gKeyActv & (K3_ACTp | K4_ACTp)) == 0);
+  gKeyActv = 0;
 }
 
 #define PG_DEMCR     (*(volatile u32 *)0xE000EDFC)
