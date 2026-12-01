@@ -366,6 +366,7 @@ u8 Save_Vcd(u16 FileNo)
     u32 pDirAddr[1];
     u32 i, TransTime = 0;
     u8  Cur, Last = 0, ch, Err = 0;
+    u32 LastT = 0;
     u8  Id[4] = { 'a', 'b', 'c', 'd' };
 
     USB_Connect(DISABLE);
@@ -404,6 +405,7 @@ u8 Save_Vcd(u16 FileNo)
         Err |= VcdPut('#');
         Err |= VcdNum(TransTime);
         Err |= VcdStr("\r\n");
+        LastT = TransTime;
         for(ch = 0; ch < 4; ch++)
         {
             if(((Cur ^ Last) >> ch) & 1)
@@ -414,6 +416,12 @@ u8 Save_Vcd(u16 FileNo)
             }
         }
         Last = Cur;
+    }
+    if(TransTime > LastT)                      // mark the end of the capture
+    {
+        Err |= VcdPut('#');
+        Err |= VcdNum(TransTime);
+        Err |= VcdStr("\r\n");
     }
     if(Err) return FILE_RW_ERR;
 

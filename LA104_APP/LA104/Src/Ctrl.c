@@ -66,6 +66,15 @@ void TriConfig(void)
 *******************************************************************************/
 void DefaultTir(u8 Type)
 {
+  static u8 CanTri = 0;                   // CAN trigger preset is active
+  u32 w;
+
+  if ((Type != IN_CAN) && CanTri)         // leave the CAN preset
+  {
+    gItemParam[TRITYPE]  = gItemParamBackup[TRITYPE];
+    gItemParam[TRIWIDTH] = gItemParamBackup[TRIWIDTH];
+    CanTri = 0;
+  }
   switch (Type)
   {
   case IN_USER:
@@ -86,9 +95,20 @@ void DefaultTir(u8 Type)
     gItemParam[TRICOND] |= (0x00 << 8);
     gItemParam[TRIMASK] |= (0x0E << 8);   //只使能第1通道
     break;
+  case IN_CAN:                            // falling edge after 10 idle bits
+    gItemParam[TRICOND] &= 0xFF;
+    gItemParam[TRIMASK] &= 0xFF;
+    gItemParam[TRICOND] |= (0x00 << 8);
+    gItemParam[TRIMASK] |= (0x0E << 8);
+    gItemParam[TRITYPE] = TRI_DtGT;
+    w = 10 * CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]] / gTB_Scale[gItemParam[TIMEBASE]];
+    if (w < gItemParamMin[TRIWIDTH]) w = gItemParamMin[TRIWIDTH];
+    if (w > gItemParamMax[TRIWIDTH]) w = gItemParamMax[TRIWIDTH];
+    gItemParam[TRIWIDTH] = (u16)w;
+    CanTri = 1;
+    break;
   case IN_UART:
   case IN_USB:
-  case IN_CAN:
   case IN_DMX:
   case IN_SWD:
     gItemParam[TRICOND] &= 0xFF;
@@ -843,7 +863,7 @@ static void AboutStr(u8 *Dst, u32 Ptr)
 
 static void AboutLine(u8 Row, const char *Label, const u8 *Val)
 {
-  u16 y = 224 - 14 * Row;
+  u16 y = 224 - 13 * Row;
 
   Set_Color(DAR, CYN_);
   Show_Str6x8(12, y, PRN, THIN, (u8 *)Label);
@@ -870,7 +890,7 @@ void ShowAbout(void)
   AboutLine(4, "Donate   ", (u8 *)"paypal.me/nieldk");
 
   Set_Color(DAR, YEL);
-  Show_Str6x8(12, 224 - 14 * 6, PRN, BOLD, (u8 *)"Hardware");
+  Show_Str6x8(12, 224 - 13 * 6, PRN, BOLD, (u8 *)"Hardware");
   AboutStr(s, __Bios(SYSINFO, PRODUCT));
   AboutLine(7, "Product  ", s);
   AboutStr(s, __Bios(SYSINFO, HDW_VER));
@@ -881,10 +901,12 @@ void ShowAbout(void)
   AboutLine(10, "DFU      ", s);
   sprintf((char *)n, "%u", (u16)__Bios(SYSINFO, PRDT_SN));
   AboutLine(11, "Serial   ", n);
+  sprintf((char *)n, "%u mV", GetBatteryVol());
+  AboutLine(12, "Battery  ", n);
 
   Set_Color(DAR, YEL);
-  Show_Str6x8(12, 224 - 14 * 13, PRN, BOLD, (u8 *)"Software");
-  AboutLine(14, "Build    ", (u8 *)(__DATE__ " " __TIME__));
+  Show_Str6x8(12, 224 - 13 * 14, PRN, BOLD, (u8 *)"Software");
+  AboutLine(15, "Build    ", (u8 *)(__DATE__ " " __TIME__));
 
   Set_Color(DAR, GRAY);
   Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back");

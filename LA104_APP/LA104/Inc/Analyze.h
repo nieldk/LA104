@@ -25,6 +25,7 @@ void Show_DMX_AnalyzeData(void);
 void SWD_AnalyzeFrame(void);
 void Show_SWD_AnalyzeData(void);
 void CAN_AnalyzeFrame(void);
+extern uc32 CanBitTime[];
 void Show_CAN_AnalyzeData(void);
 void USB_AnalyzeFrame(void);
 void Show_USB_AnalyzeData(void);
