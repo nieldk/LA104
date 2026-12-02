@@ -438,6 +438,7 @@ void main(void)
               if(INPUT_SUB_PARAM > INPUT_SUB_PARAM_MIN)
               {
                 INPUT_SUB_PARAM--;
+                DefaultTir(gItemParam[INTYPE]);
               }
             }
             else if(Menu.index == OUT_TYPE)
@@ -537,6 +538,7 @@ void main(void)
               if(INPUT_SUB_PARAM < INPUT_SUB_PARAM_MAX)
               {
                 INPUT_SUB_PARAM++;
+                DefaultTir(gItemParam[INTYPE]);
               }
             }
             else if(Menu.index == OUT_TYPE)

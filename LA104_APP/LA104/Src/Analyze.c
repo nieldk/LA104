@@ -981,7 +981,6 @@ static void FrShow(void (*Draw)(u8 *rec, u16 x, u16 w))
  *   rec: [0] 0 break, 1 slot; [1] value; [2..3] slot index or break us; [4] bit0 stop error
 *******************************************************************************/
 #define DMX_BIT     400     // 250 kbaud in 10 ns units
-#define DMX_BREAK   8800    // minimum break, 88 us
 #define DMX_FERR    1       // flag: stop bit low
 
 // Time of sample i relative to sample base, advanced by walking durations

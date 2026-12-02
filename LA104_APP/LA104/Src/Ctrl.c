@@ -66,56 +66,51 @@ void TriConfig(void)
 *******************************************************************************/
 void DefaultTir(u8 Type)
 {
-  static u8 CanTri = 0;                   // CAN trigger preset is active
-  u32 w;
+  static u8 WTri = 0;                     // width preset active
+  u8  en = 0x01;                          // enabled channels, bit0 = CH1
+  u8  cond = 0;                           // edge per channel, 1 = rising
+  u32 w = 0;                              // idle time before the edge, 10 ns units
 
-  if ((Type != IN_CAN) && CanTri)         // leave the CAN preset
+  if (WTri)                               // leave the width preset
   {
     gItemParam[TRITYPE]  = gItemParamBackup[TRITYPE];
     gItemParam[TRIWIDTH] = gItemParamBackup[TRIWIDTH];
-    CanTri = 0;
+    WTri = 0;
   }
   switch (Type)
   {
-  case IN_USER:
-    gItemParam[TRICOND] &= 0xFF;
-    gItemParam[TRIMASK] &= 0xFF;
-    gItemParam[TRICOND] |= (0x00 << 8);
-    gItemParam[TRIMASK] |= (0x0E << 8);   //只使能第1通道
+  case IN_SPI:                            // CS active edge
+    en   = 0x08;
+    cond = gInputSubParam[IN_SPI][SPI_CS_POLAR] ? 0x08 : 0;
     break;
-  case IN_SPI:
-    gItemParam[TRICOND] &= 0xFF;
-    gItemParam[TRIMASK] &= 0xFF;
-    gItemParam[TRICOND] |= (0x00 << 8);
-    gItemParam[TRIMASK] |= (0x07 << 8);   //只使能第4通道
+  case IN_USB:                            // SOP: D+ rises at low speed, falls at full speed
+    cond = gInputSubParam[IN_USB][IN_USB_SPEED] ? 0 : 0x01;
     break;
-  case IN_I2C:
-    gItemParam[TRICOND] &= 0xFF;
-    gItemParam[TRIMASK] &= 0xFF;
-    gItemParam[TRICOND] |= (0x00 << 8);
-    gItemParam[TRIMASK] |= (0x0E << 8);   //只使能第1通道
+  case IN_CAN:                            // SOF after 10 idle bits
+    cond = gInputSubParam[IN_CAN][IN_CAN_INVERT] ? 0x01 : 0;
+    w = 10 * CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]];
     break;
-  case IN_CAN:                            // falling edge after 10 idle bits
-    gItemParam[TRICOND] &= 0xFF;
-    gItemParam[TRIMASK] &= 0xFF;
-    gItemParam[TRICOND] |= (0x00 << 8);
-    gItemParam[TRIMASK] |= (0x0E << 8);
-    gItemParam[TRITYPE] = TRI_DtGT;
-    w = 10 * CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]] / gTB_Scale[gItemParam[TIMEBASE]];
+  case IN_DMX:                            // end of break
+    cond = 0x01;
+    w = DMX_BREAK;
+    break;
+  default:
+    break;
+  }
+  gItemParam[TRICOND] = (gItemParam[TRICOND] & 0xFF) | ((u16)cond << 8);
+  gItemParam[TRIMASK] = (gItemParam[TRIMASK] & 0xFF) | ((u16)(~en & 0x0F) << 8);
+  if (w)
+  {
+    w /= gTB_Scale[gItemParam[TIMEBASE]];
     if (w < gItemParamMin[TRIWIDTH]) w = gItemParamMin[TRIWIDTH];
     if (w > gItemParamMax[TRIWIDTH]) w = gItemParamMax[TRIWIDTH];
+    gItemParam[TRITYPE]  = TRI_DtGT;
     gItemParam[TRIWIDTH] = (u16)w;
-    CanTri = 1;
-    break;
-  case IN_UART:
-  case IN_USB:
-  case IN_DMX:
-  case IN_SWD:
-    gItemParam[TRICOND] &= 0xFF;
-    gItemParam[TRIMASK] &= 0xFF;
-    gItemParam[TRICOND] |= (0x00 << 8);
-    gItemParam[TRIMASK] |= (0x0E << 8);   //只使能第1通道
-    break;
+    WTri = 1;
+  }
+  else if (Type != IN_USER)
+  {
+    gItemParam[TRITYPE] = TRI_DiEQ;
   }
 }
 
