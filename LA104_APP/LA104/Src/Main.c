@@ -16,7 +16,7 @@ void FPGA_Startup_Wave(void);
 void Set_SysParam(void);
 
 //===============================APP版本号======================================
-u8   APP_VERSION[] = "APP V1.04";                 // 不得超过12个字符
+u8   APP_VERSION[] = "V1.04 " __DATE__;
 
 
 /*******************************************************************************
@@ -613,13 +613,15 @@ void Hardware_Init(void)
 *******************************************************************************/
 void Show_Startup_Info(void)
 {
-  Disp_Str8x14(0,      90, BLK, BLK, PRN, "                                        ");
-  Disp_Str8x14(0,      70, BLK, BLK, PRN, "                                        ");
-  Disp_Str8x14(8,      90, WHT, BLK, PRN, "       Logic Analyzer APP");
-  Disp_Str8x14(27 * 8, 90, WHT, BLK, PRN,                           APP_VERSION);
-  Disp_Str8x14(8*8,      70, WHT, BLK, PRN, "Boot: ");
+  for(u8 r = 0; r < 5; r++)
+    Disp_Str8x14(0, 120 - 16 * r, BLK, BLK, PRN, "                                        ");
+  Disp_Str8x14(80, 120, WHT,  BLK, PRN, "LA104 Logic Analyzer");
+  Disp_Str8x14(96, 104, CYN_, BLK, PRN, "sec1.dk edition");
+  Disp_Str8x14(88,  88, WHT,  BLK, PRN, APP_VERSION);
+  Disp_Str8x14(64,  72, GRAY, BLK, PRN, "github.com/nieldk/LA104");
+  Disp_Str8x14(8*8, 56, WHT,  BLK, PRN, "Boot: ");
   for(u8 i =0;i<10;i++){
-    Disp_Str8x14(8*8+8*6 + (i*8),70,WHT,BLK,PRN,".");
+    Disp_Str8x14(8*8+8*6 + (i*8),56,WHT,BLK,PRN,".");
     Delay_mS(50);
     if(__Bios(FPGADEV, DONE) ==1) // early exit on startup
       return;
