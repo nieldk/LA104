@@ -11,8 +11,75 @@ I'm using IAR 4.6 locally.
 * Hold K3 and use the B wheel to adjust time base
 * Hold K4 and use the B wheel to smart move the selected time menu item
 * Press K4 with no menu entered to cycle which time menu item is selected
+* New protocol decoders: CAN, USB, DMX512 and SWD (see "Decoders")
+* New test outputs: CAN, DMX, USB and SWD (see "Outputs")
+* Trigger presets per decoder (see "Trigger presets")
+* Auto zoom: hold K3 and K4 to fit the capture to the screen
+* Save VCD (File menu, SaveVcd) for PulseView and GTKWave
+* About screen (Setting menu, About) with author, donation link, hardware and build info
+* New startup screen with the build date
 
 
+
+## Instructions
+
+### Decoders
+
+Select the decoder in the In menu. With the decoder selected, press K2 to open its settings. K3 closes them.
+
+| Decoder | Channels | Settings |
+|---------|----------|----------|
+| CAN | CH1 = CAN bus (RX or TX level) | Rate 1000K to 20K, format, invert |
+| USB | CH1 = D+, CH2 = D- | Low or Full speed, format |
+| DMX512 | CH1 | Format |
+| SWD | CH1 = SWCLK, CH2 = SWDIO | Format |
+
+* CAN shows ID, DLC and data bytes. A frame with a bad CRC is marked with "!". A frame that starts before the capture begins is dropped.
+* USB shows packets (token, data, handshake). Low speed is 1.5 Mbit/s, full speed is 12 Mbit/s.
+* DMX512 shows the break and each slot (250 kbaud, 8N2).
+* SWD shows DP and AP reads and writes with address and data.
+* Use a timebase fine enough for the bit rate. Full speed USB needs the fastest timebases.
+* CAN: connect CH1 to the logic level of the transceiver RXD or TXD pin, not to CANH or CANL.
+
+### Outputs
+
+Select the output in the Out menu, then press OK while the menu is open, or press OK while the unit waits for a capture (after SMPL).
+
+| Output | Pin | Sends |
+|--------|-----|-------|
+| CAN | P1 = CAN_TX | ID 0x123, data "LA104", 500 kbit/s, no ACK |
+| DMX | P1 = DMX_TX | Start code 00, then 01 80 FF |
+| USB | P1 = D+, P2 = D- | Low speed SOF, SETUP, DATA0, ACK |
+| SWD | P1 = SWCLK, P2 = SWDIO | Line reset and IDCODE read |
+
+Loop an output back to a channel to test a decoder, for example CAN P1 to CH1 with the CAN decoder at 500K.
+
+### Trigger presets
+
+Changing the decoder, or one of its settings, sets the trigger. This overwrites trigger edits made by hand.
+
+| Decoder | Trigger |
+|---------|---------|
+| User, I2C, UART, SWD | CH1 falling edge |
+| SPI | CS (CH4) active edge, from the CS polarity setting |
+| USB | CH1 edge that starts a packet: rising at low speed, falling at full speed |
+| CAN | GEQ_W, idle of 10 bit times, then the start of frame |
+| DMX512 | GEQ_W, break of 88 us, then the end of the break |
+
+* The width is calculated for the timebase set at that moment. After changing the timebase, change a decoder setting to recalculate it.
+* CAN with Invert set and the DMX512 trigger are not yet tested on hardware.
+
+### Auto zoom
+
+After a capture, hold K3 and press K4. The timebase is set to the smallest one that shows the whole capture, and the view jumps to the start. The next capture uses the timebase you had before, unless you changed it by hand.
+
+### Saving
+
+File menu: SaveBmp, SaveCsv, SaveVcd. Press OK to save to the USB disk. The VCD file has one wire per channel with timestamps and opens in PulseView and GTKWave.
+
+### About
+
+Setting menu, last item (About). Shows author, web, code and donation link, hardware info from the BIOS (product, revision, MCU, DFU version, serial, battery) and the build date. K3 or K4 returns.
 
 ## Notes for use
 
