@@ -114,6 +114,10 @@ void DefaultTir(u8 Type)
   }
 }
 
+static u8  AzOn = 0;                    // auto zoom changed the time base
+static u16 AzTb = 0;                    // time base set by auto zoom
+static u16 AzSaved = 0;                 // time base before auto zoom
+
 /*******************************************************************************
 * FunctionName : Process
 * Description  : 数据处理 Main process / capture process
@@ -128,6 +132,9 @@ void Process(void)
   u8  SamplFlag = 0;
   u32 SamplData = 0;
   
+  if (AzOn && (gItemParam[TIMEBASE] == AzTb))         // undo auto zoom, sample at the set rate
+    gItemParam[TIMEBASE] = AzSaved;
+  AzOn = 0;
   gTimeBase = gItemParam[TIMEBASE];                   // 保存采样时的时基 - Get current timebase sampling period
   memset(gSamplBuf, 0, RECORD_DEPTH * CNTx4K);        // 清除采样缓冲区数据 - clear sample buffer
   TriConfig();                                        // 采样设置 - apply trigger sampling settings to the FPGA
@@ -817,6 +824,40 @@ void ShortcutBMP(void)
     ResetPowerOffTime();
     gKeyActv = 0;
   }
+}
+
+/*******************************************************************************
+* FunctionName : ShortcutZoom
+* Description  : K3 and K4 held: fit the capture to the screen
+* Param        : void 
+*******************************************************************************/
+void ShortcutZoom(void)
+{
+  u16 tb;
+
+  if ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) != (K3_HOLD | K4_HOLD)) return;
+  while ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) != 0);      // wait for release
+  gKeyActv = 0;
+  if (Item.flag || SubItem.flag || (gTransTimeSum == 0)) return;
+
+  for (tb = gItemParamMin[TIMEBASE]; tb < gItemParamMax[TIMEBASE]; tb++)
+    if ((u64)gTB_Scale[tb] * (SHOW_WIDTH / TIME_TO_POINT) >= gTransTimeSum) break;
+  if (!AzOn || (gItemParam[TIMEBASE] != AzTb)) AzSaved = gItemParam[TIMEBASE];
+  gItemParam[TIMEBASE] = tb;
+  AzTb = tb;
+  AzOn = 1;
+  gLastX_Time = 0;
+  gXposiAdd = 0;
+  gXposiDec = 0;
+  gRunFlag = 1;
+  ZC_Scale();
+  ShowWindowPrecent();
+  memcpy(gLCD_Buf, gLCD_Backup, LCD_BUF_WIDTH);
+  ShowWaveToLCD();
+  ShowTimeMarkValue();
+  ShowMeasureValue();
+  ResetPowerOffTime();
+  Beep_mS(50);
 }
 
 /*******************************************************************************

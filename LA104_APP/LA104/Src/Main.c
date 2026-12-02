@@ -41,6 +41,7 @@ void main(void)
   {
     ShutdownTest();                            // 软关机测试
     ShortcutBMP();                             // K1和K4快捷截图
+    ShortcutZoom();                            // K3 + K4: fit capture
     u8 skip =0;
     // If we are on the main menu bar
     // Call the code to handle the ALT functions of the wheels on 
