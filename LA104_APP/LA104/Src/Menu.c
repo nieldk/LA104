@@ -179,8 +179,9 @@ uc8  PWM_SetStr[][16] = {
 };
 
 uc8  FileSysStr[][13] = {
-    "SaveBmp:  ", "SaveCsv:  ", "SaveVcd:  ", "SaveBuf:  ",
+    "SaveBmp:  ", "SaveCsv:  ", "SaveVcd:  ", "SaveDec:  ", "AutoSave: ",
 };
+uc8  AutoSaveStr[][5] = { "Off ", "VCD ", "CSV ", "BMP ", "DEC " };
 uc8  SettingStr[][13] = {
     "Save    : ", "Restore : ", "Volume  : ", "BKlight : ", "Standby : ", "PowerOff: ", "About   : ",
 };
@@ -188,12 +189,12 @@ uc8  SettingStr[][13] = {
 //The number of items (sub menus / lines) in each menu -1 (max value)
 uc8 gItemMaxNum[MENU_NUM] = {
 //  实际总数为n+1
-    0, 5 - 2, 4, 1, 0, 2, 6,
+    0, 5 - 2, 4, 1, 0, 4, 6,
 };
 
 uc8 ItemNum[MENU_NUM] = {
 
-    2, 6 - 2, 5, 2, 5, 3, 7,
+    2, 6 - 2, 5, 2, 5, 5, 7,
 };
 
 /* Used for tracking the selected line (sub item) in each menu */
@@ -344,7 +345,7 @@ uc16 gItemParamMax[] = {
     7,  4,  4,  55, 30, 0,  0,  0,  0,  0,
     3,  3,  0,  0,  0,  0,  0,  0,  0,  0,
     7,  0,  0,  0,  0,  0,  0,  0,  0,  0,
-    255, 255, 255, 255, 99, 99, 99, 99, 99, 99,
+    255, 255, 255, 255, 4,  99, 99, 99, 99, 99,
     0,  0, 10, 10, 30, 60,  0,  0,  0,  0,
 };
 
@@ -978,14 +979,18 @@ void ShowPopWindow(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol
         memcpy(&Str[LEN * 2], TempStr, 4);
 
 
-        sprintf((char *)TempStr, "%3d", gItemParam[SAVEBUF]);
+        sprintf((char *)TempStr, "%3d", gItemParam[SAVEDEC]);
         strcat((char *)TempStr, " ");
         memcpy(&Str[LEN * 3], TempStr, 4);
+
+
+        memcpy(&Str[LEN * 4], AutoSaveStr[gItemParam[AUTOSAVE] % 5], 4);
 
 
         Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 0, CYN_, DAR, SYMB, BOLD, "ok");
         Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 1, CYN_, DAR, SYMB, BOLD, "ok");
         Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 2, CYN_, DAR, SYMB, BOLD, "ok");
+        Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 3, CYN_, DAR, SYMB, BOLD, "ok");
 
         ShowPopStr(x0, y0, gItemMaxNum[Menu.index], gItemIndexNum[Menu.index], CharPtr, Str, 11, 4);
         break;

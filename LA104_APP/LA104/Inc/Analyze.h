@@ -31,6 +31,9 @@ void Show_CAN_AnalyzeData(void);
 void USB_AnalyzeFrame(void);
 void Show_USB_AnalyzeData(void);
 void ClearFrameMarks(void);
+u16  FrCount(void);
+const char *FrCsvHead(u8 Type);
+u16  FrCsvLine(u8 Type, u16 k, u8 *s);
 void AnalyzeFrame(u8 Type);
 void Show_AnalyzeData(u8 Type);
 

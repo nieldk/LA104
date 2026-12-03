@@ -837,13 +837,18 @@ static void FrBegin(void)
 static u8 *FrAdd(u16 s0, u16 s1)
 {
     u16 s;
+    u8  *r;
 
     if(gFrCnt >= FR_MAX) return 0;
     if(s1 > RECORD_DEPTH) s1 = RECORD_DEPTH;
     if(s1 <= s0) s1 = s0 + 1;
     for(s = s0; s < s1; s++) gSamplBuf[4 * s] |= 0x40;
     AnalyzeTime[gFrCnt] = s1;
-    return &AnalyzeBuf[(u16)(gFrCnt++) * FR_STRIDE];
+    r = &AnalyzeBuf[gFrCnt * FR_STRIDE];
+    r[14] = (u8)s0;                             // first sample, used by the export
+    r[15] = (u8)(s0 >> 8);
+    gFrCnt++;
+    return r;
 }
 
 // Turn the stored end sample of each frame into the time since the previous end
@@ -985,9 +990,9 @@ static void FrShow(void (*Draw)(u8 *rec, u16 x, u16 w))
 #define DMX_FERR    1       // flag: stop bit low
 
 // Time of sample i relative to sample base, advanced by walking durations
-static u16 DmxAt(u16 j, u32 *tj, u32 t)
+static u16 DmxAt(u16 j, u32 *tj, u32 t, u16 end)
 {
-    while((j + 1 < RECORD_DEPTH) && (*tj + TransformTime(j + 1) <= t))
+    while((j + 1 < end) && (*tj + TransformTime(j + 1) <= t))
     {
         *tj += TransformTime(j + 1);
         j++;
@@ -997,13 +1002,15 @@ static u16 DmxAt(u16 j, u32 *tj, u32 t)
 
 void DMX_AnalyzeFrame(void)
 {
-    u16 i, j, k, idx = 0;
+    u16 i, j, k, end, idx = 0;
     u32 d, tj, t;
     u8  v, ok, prev, st, *r;
 
     FrBegin();
+    for(end = TRI_START_NUM + 1; end < RECORD_DEPTH; end++)     // first unused record
+        if(TransStatusInfo(end) & FPGA_EMPTY) break;
     prev = TransStatusData(TRI_START_NUM) & 1;
-    for(i = TRI_START_NUM + 1; i < RECORD_DEPTH - 1; i++)
+    for(i = TRI_START_NUM + 1; i + 1 < end; i++)
     {
         st = TransStatusData(i) & 1;
         if(!(prev && !st)) { prev = st; continue; }
@@ -1029,11 +1036,12 @@ void DMX_AnalyzeFrame(void)
         for(k = 0; k < 8; k++)
         {
             t = DMX_BIT * (k + 1) + DMX_BIT / 2;
-            j = DmxAt(j, &tj, t);
+            j = DmxAt(j, &tj, t, end);
             if(TransStatusData(j) & 1) v |= (u8)(1 << k);
         }
-        j = DmxAt(j, &tj, DMX_BIT * 9 + DMX_BIT / 2);
+        j = DmxAt(j, &tj, DMX_BIT * 9 + DMX_BIT / 2, end);
         ok = TransStatusData(j) & 1;
+        if((j + 1 >= end) && !ok) break;             // capture ended inside the slot
         r = FrAdd(i, j);
         if(r)
         {
@@ -1820,32 +1828,36 @@ void USB_AnalyzeFrame(void)
     FrEnd();
 }
 
+static const char *UsbName(u8 pid)
+{
+    switch(pid)
+    {
+    case 0x1: return "OUT";
+    case 0x9: return "IN";
+    case 0x5: return "SOF";
+    case 0xD: return "SETUP";
+    case 0x3: return "DATA0";
+    case 0xB: return "DATA1";
+    case 0x7: return "DATA2";
+    case 0xF: return "MDATA";
+    case 0x2: return "ACK";
+    case 0xA: return "NAK";
+    case 0xE: return "STALL";
+    case 0x6: return "NYET";
+    case 0xC: return "PRE";
+    case 0x8: return "SPLIT";
+    case 0x4: return "PING";
+    default:  return "?";
+    }
+}
+
 static void UsbDraw(u8 *rec, u16 x, u16 w)
 {
     u8  s[28], n, pid = rec[0] & 0x0F, fmt = gInputSubParam[IN_USB][IN_USB_FORMAT];
     u8  grp = rec[0] & 3;
     u32 len;
-    const char *name = "?";
+    const char *name = UsbName(pid);
 
-    switch(pid)
-    {
-    case 0x1: name = "OUT";    break;
-    case 0x9: name = "IN";     break;
-    case 0x5: name = "SOF";    break;
-    case 0xD: name = "SETUP";  break;
-    case 0x3: name = "DATA0";  break;
-    case 0xB: name = "DATA1";  break;
-    case 0x7: name = "DATA2";  break;
-    case 0xF: name = "MDATA";  break;
-    case 0x2: name = "ACK";    break;
-    case 0xA: name = "NAK";    break;
-    case 0xE: name = "STALL";  break;
-    case 0x6: name = "NYET";   break;
-    case 0xC: name = "PRE";    break;
-    case 0x8: name = "SPLIT";  break;
-    case 0x4: name = "PING";   break;
-    default: break;
-    }
     FrStr(s, name);
     n = strlen((char *)s);
     if(grp == 1)
@@ -1881,4 +1893,136 @@ static void UsbDraw(u8 *rec, u16 x, u16 w)
 void Show_USB_AnalyzeData(void)
 {
     FrShow(UsbDraw);
+}
+
+/*******************************************************************************
+ * Frame list export (CSV). The time column is added by the caller.
+*******************************************************************************/
+static u8 *CsvS(u8 *p, const char *t)
+{
+    *p++ = ',';
+    while(*t) *p++ = (u8)*t++;
+    return p;
+}
+
+static u8 *CsvD(u8 *p, u32 v)
+{
+    *p++ = ',';
+    return p + FrDec(p, v);
+}
+
+static u8 *CsvH(u8 *p, u32 v, u8 digits)
+{
+    *p++ = ',';
+    return p + FrHex(p, v, digits);
+}
+
+static u8 *CsvBytes(u8 *p, const u8 *d, u8 n)
+{
+    *p++ = ',';
+    while(n--) p += FrHex(p, *d++, 2);
+    return p;
+}
+
+u16 FrCount(void)
+{
+    return gFrCnt;
+}
+
+// Header line, or 0 when the decoder has no frame list
+const char *FrCsvHead(u8 Type)
+{
+    switch(Type)
+    {
+    case IN_CAN: return "Time(ns),Id,Ext,Rtr,Dlc,Data,CrcOk,Ack,Err\r\n";
+    case IN_USB: return "Time(ns),Pid,Name,Info,Len,Data,Ok\r\n";
+    case IN_DMX: return "Time(ns),Type,Slot,Value,FrameErr\r\n";
+    case IN_SWD: return "Time(ns),Type,Port,Dir,Addr,Ack,Data,ParityOk\r\n";
+    default:     return 0;
+    }
+}
+
+// Fields of frame k after the time, NUL terminated (max 63 characters).
+// Returns the first sample of the frame.
+u16 FrCsvLine(u8 Type, u16 k, u8 *s)
+{
+    u8  *r = &AnalyzeBuf[k * FR_STRIDE];
+    u8  *p = s, n, grp;
+    u32 v;
+
+    switch(Type)
+    {
+    case IN_CAN:
+        v = r[2] | ((u32)r[3] << 8) | ((u32)r[4] << 16) | ((u32)r[5] << 24);
+        p = CsvH(p, v, (r[0] & CAN_EXT) ? 8 : 3);
+        p = CsvD(p, (r[0] & CAN_EXT) ? 1 : 0);
+        p = CsvD(p, (r[0] & CAN_RTR) ? 1 : 0);
+        p = CsvD(p, r[1]);
+        n = (r[0] & CAN_RTR) ? 0 : (r[1] > 8) ? 8 : r[1];
+        p = CsvBytes(p, &r[6], n);
+        p = CsvD(p, (r[0] & CAN_CRCOK) ? 1 : 0);
+        p = CsvD(p, (r[0] & CAN_ACK) ? 1 : 0);
+        p = CsvD(p, (r[0] & CAN_ERR) ? 1 : 0);
+        break;
+    case IN_USB:
+        grp = r[0] & 3;
+        v = r[3] | ((u32)r[4] << 8);
+        p = CsvH(p, r[0], 2);
+        p = CsvS(p, UsbName(r[0] & 0x0F));
+        *p++ = ',';
+        if(grp == 1)                            // token or SOF
+        {
+            if((r[0] & 0x0F) == 0x05) p += FrDec(p, v);
+            else
+            {
+                p += FrDec(p, r[3]);
+                *p++ = '.';
+                p += FrDec(p, r[4]);
+            }
+        }
+        p = CsvD(p, (grp == 3) ? v : 0);
+        n = (grp == 3) ? ((v > 8) ? 8 : (u8)v) : 0;
+        p = CsvBytes(p, &r[6], n);
+        p = CsvD(p, ((r[1] & (UF_PIDOK | UF_CRCOK)) == (UF_PIDOK | UF_CRCOK)) ? 1 : 0);
+        break;
+    case IN_DMX:
+        v = r[2] | ((u32)r[3] << 8);
+        if(r[0] == 0)                           // break, value in us
+        {
+            p = CsvS(p, "Break");
+            p = CsvS(p, "");
+            p = CsvD(p, v);
+            p = CsvD(p, 0);
+        }
+        else
+        {
+            p = CsvS(p, "Slot");
+            p = CsvD(p, v);
+            p = CsvD(p, r[1]);
+            p = CsvD(p, (r[4] & DMX_FERR) ? 1 : 0);
+        }
+        break;
+    case IN_SWD:
+        if(r[0] == 1)
+        {
+            p = CsvS(p, "Reset");
+            break;
+        }
+        p = CsvS(p, "Packet");
+        p = CsvS(p, (r[1] & 1) ? "AP" : "DP");
+        p = CsvS(p, (r[1] & 2) ? "R" : "W");
+        p = CsvH(p, ((r[1] >> 2) & 3) << 2, 1);
+        p = CsvS(p, (r[2] == 1) ? "OK" : (r[2] == 2) ? "WAIT" : (r[2] == 4) ? "FAULT" : "?");
+        if(r[2] == 1)
+        {
+            v = r[4] | ((u32)r[5] << 8) | ((u32)r[6] << 16) | ((u32)r[7] << 24);
+            p = CsvH(p, v, 8);
+            p = CsvD(p, (r[3] & 2) ? 1 : 0);
+        }
+        break;
+    default:
+        break;
+    }
+    *p = 0;
+    return r[14] | ((u16)r[15] << 8);
 }

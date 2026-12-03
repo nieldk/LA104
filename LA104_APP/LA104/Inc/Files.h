@@ -19,6 +19,7 @@ u8  ReadParameter(void);
 u8  SaveParameter(void);
 u8  RestoreParameter(void);
 u16 Load_File_Num(u8 Tpye);
+u8  Save_Dec(u16 FileNo);
 
 void File_Num(void);
 void PrintClk(u16 x0, u16 y0, u8 Phase);

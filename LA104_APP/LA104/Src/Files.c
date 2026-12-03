@@ -219,10 +219,13 @@ static u8 CsvSave(s16 FileNo)
     u16 pCluster[3];
     u32 pDirAddr[1];
     u32 i, k = 0, l = 0, Rvalue = DISK_RW_ERR, length;
-    u8 Num[12];
+    u8 Num[22];
     u8 count;
     u8 CH_Status = 0;
-    u32 TransTime = 0;
+    u64 TransTime = 0;                  // ns
+    u64 v;
+    u8 tmp[21];
+    u8 n;
     u8 ch;
 
     length = 4096;
@@ -245,8 +248,12 @@ static u8 CsvSave(s16 FileNo)
             TransTime += TransformTime(i) * 10;
         }
         memset(Num, 0, 12);                                              // Ê±¼ä
-        u32ToDecStr(Num, TransTime);
-        for(count = 0; count < 12; count++)
+        v = TransTime;                                                   // at least 10 digits
+        n = 0;
+        do { tmp[n++] = '0' + (u8)(v % 10); v /= 10; } while(v || (n < 10));
+        for(count = 0; count < n; count++) Num[count] = tmp[n - 1 - count];
+        Num[n] = 0;
+        for(count = 0; count < 21; count++)
         {
             if(Num[count] == 0) break;
             DiskBuf[k++] = Num[count];
@@ -460,6 +467,82 @@ u8 Save_Vcd(u16 FileNo)
     return r;
 }
 
+static u8 VcdNum64(u64 n)
+{
+    u8 t[20], i = 0;
+
+    do
+    {
+        t[i++] = '0' + (u8)(n % 10);
+        n /= 10;
+    } while(n);
+    while(i)
+    {
+        if(VcdPut(t[--i])) return 1;
+    }
+    return 0;
+}
+
+/*******************************************************************************
+ * Save_Dec: write the decoded frames as CSV (CAN, USB, DMX, SWD)
+ * Param : FileNo file number     Return: 0x00 = OK
+*******************************************************************************/
+static u8 DecSave(u16 FileNo)
+{
+    u8  pFileName[12] = "DEC_    CSV";
+    u16 pCluster[3];
+    u32 pDirAddr[1];
+    u8  Type = gItemParam[INTYPE], Err = 0, ln[64];
+    const char *hd = FrCsvHead(Type);
+    u16 k, n = FrCount(), cur = TRI_START_NUM, s0;
+    u64 t = 0;
+
+    if(hd == 0) return FILE_RW_ERR;                // decoder without a frame list
+    Make_Filename(FileNo, pFileName);
+    if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
+
+    gVk = 0;
+    gVl = 0;
+    gVcl = pCluster;
+
+    Err |= VcdStr(hd);
+    for(k = 0; (k < n) && !Err; k++)
+    {
+        s0 = FrCsvLine(Type, k, ln);
+        if(s0 < cur)
+        {
+            cur = TRI_START_NUM;
+            t = 0;
+        }
+        while((cur < s0) && (cur + 1 < RECORD_DEPTH)) t += TransformTime(++cur);
+        Err |= VcdNum64(t * 10);                   // ns
+        Err |= VcdStr((char *)ln);
+        Err |= VcdStr("\r\n");
+    }
+    if(Err) return FILE_RW_ERR;
+
+    if(gVk != 0)
+    {
+        memset(&DiskBuf[gVk], 0x20, 4096 - gVk);
+        gVk = 0;
+        if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;
+        PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (gVl++ >> 1) & 3);
+    }
+    if(CloseFile(DiskBuf, (u32)gVl * 4096, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
+    if(gItemParam[SAVEDEC] < 255) gItemParam[SAVEDEC]++;
+    return OK;
+}
+
+u8 Save_Dec(u16 FileNo)
+{
+    u8 r;
+
+    USB_Connect(DISABLE);
+    r = DecSave(FileNo);
+    USB_Connect(ENABLE);
+    return r;
+}
+
 /*******************************************************************************
  * FunctionName : Load_File_Num
  * Description  : 
@@ -485,19 +568,9 @@ u16 Load_File_Num(u8 Tpye)
             Make_Filename(FileNo, pFileName);
         }
         break;
-    case SAVEDAT:
+    case SAVEDEC:
         memset(DiskBuf, 0, 4096);
-        memcpy(pFileName, "FILE    DAT", 12);
-        Make_Filename(FileNo, pFileName);
-        while((FileNo < 255) && (OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK))
-        {
-            FileNo++;
-            Make_Filename(FileNo, pFileName);
-        }
-        break;
-    case SAVEBUF:
-        memset(DiskBuf, 0, 4096);
-        memcpy(pFileName, "DATA    BUF", 12);
+        memcpy(pFileName, "DEC_    CSV", 12);
         Make_Filename(FileNo, pFileName);
         while((FileNo < 255) && (OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK))
         {
@@ -539,6 +612,7 @@ void File_Num(void)
     gItemParam[SAVEBMP] =  Load_File_Num(SAVEBMP);
     gItemParam[SAVECSV] =  Load_File_Num(SAVECSV);
     gItemParam[SAVEVCD] =  Load_File_Num(SAVEVCD);
+    gItemParam[SAVEDEC] =  Load_File_Num(SAVEDEC);
 }
 /*******************************************************************************
  * FunctionName : PrintClk

@@ -36,6 +36,22 @@ uc16 OUT_ARR[] = {
   56250 - 1, 28125 - 1, 22500 - 1, 11250 - 1, 22500 - 1, 9000 - 1, 18000 - 1, 9000 - 1,
   14400 - 1, 7200 - 1,  3600 - 1,  1440 - 1,  720 - 1,   360 - 1,  144 - 1,   72 - 1 };
 
+static u8  WTri = 0;                    // width preset active
+static u32 WTime = 0;                   // preset width, 10 ns units
+static u16 WSet = 0;                    // TRIWIDTH last set by the preset
+
+// Keep the preset width in time when the time base changes
+static void FollowTriWidth(void)
+{
+  u32 w;
+
+  if (!WTri || (gItemParam[TRIWIDTH] != WSet)) return;    // off, or edited by the user
+  w = WTime / gTB_Scale[gItemParam[TIMEBASE]];
+  if (w < gItemParamMin[TRIWIDTH]) w = gItemParamMin[TRIWIDTH];
+  if (w > gItemParamMax[TRIWIDTH]) w = gItemParamMax[TRIWIDTH];
+  gItemParam[TRIWIDTH] = WSet = (u16)w;
+}
+
 /*******************************************************************************
 * FunctionName : TriConfig
 * Description  : 触发设置 
@@ -47,12 +63,15 @@ uc16 OUT_ARR[] = {
 void TriConfig(void)
 {
   u16 PulseWidth = 0;
-  
+  u32 pw;
+
+  FollowTriWidth();
   FPGA_ReadWrite(TRG_COND, 1, gItemParam[TRICOND] >> 8); // Save to FPGA the trigger style (edge, pulse etc)
   Delay_mS(1);
   FPGA_ReadWrite(MEM_MASK, 1, gItemParam[TRIMASK] >> 8); // Set the mask for channels
   Delay_mS(1);
-  PulseWidth = (u16)(gItemParam[TRIWIDTH] * gTB_Scale[gItemParam[TIMEBASE]]); // Convert the pulse width (counts * width in uS per count)
+  pw = (u32)gItemParam[TRIWIDTH] * gTB_Scale[gItemParam[TIMEBASE]];
+  PulseWidth = (pw > 0xFFFF) ? 0xFFFF : (u16)pw; // Convert the pulse width (counts * width in uS per count)
   FPGA_ReadWrite(MEM_TWTH, 2, PulseWidth); // Set in the FPGA the pulse width
   Delay_mS(1);
   FPGA_ReadWrite(TRG_KIND, 1, gItemParam[TRITYPE]); // Save the type (all match, width less than etc. First line of the menu)
@@ -66,7 +85,6 @@ void TriConfig(void)
 *******************************************************************************/
 void DefaultTir(u8 Type)
 {
-  static u8 WTri = 0;                     // width preset active
   u8  en = 0x01;                          // enabled channels, bit0 = CH1
   u8  cond = 0;                           // edge per channel, 1 = rising
   u32 w = 0;                              // idle time before the edge, 10 ns units
@@ -76,6 +94,7 @@ void DefaultTir(u8 Type)
     gItemParam[TRITYPE]  = gItemParamBackup[TRITYPE];
     gItemParam[TRIWIDTH] = gItemParamBackup[TRIWIDTH];
     WTri = 0;
+    WTime = 0;
   }
   switch (Type)
   {
@@ -101,17 +120,35 @@ void DefaultTir(u8 Type)
   gItemParam[TRIMASK] = (gItemParam[TRIMASK] & 0xFF) | ((u16)(~en & 0x0F) << 8);
   if (w)
   {
-    w /= gTB_Scale[gItemParam[TIMEBASE]];
-    if (w < gItemParamMin[TRIWIDTH]) w = gItemParamMin[TRIWIDTH];
-    if (w > gItemParamMax[TRIWIDTH]) w = gItemParamMax[TRIWIDTH];
-    gItemParam[TRITYPE]  = TRI_DtGT;
-    gItemParam[TRIWIDTH] = (u16)w;
+    gItemParam[TRITYPE] = TRI_DtGT;
+    WTime = w;
     WTri = 1;
+    WSet = gItemParam[TRIWIDTH];                  // let the first follow run
+    FollowTriWidth();
   }
   else if (Type != IN_USER)
   {
     gItemParam[TRITYPE] = TRI_DiEQ;
   }
+}
+
+// Save the capture in the selected format (File menu, AutoSave)
+static void AutoSave(void)
+{
+  u8 st;
+
+  Clear_File_ICO(SAVE_ICO_X0, SAVE_ICO_Y0);
+  switch (gItemParam[AUTOSAVE])
+  {
+  case 1:  st = Save_Vcd(gItemParam[SAVEVCD]); break;
+  case 2:  st = Save_Csv(gItemParam[SAVECSV]); break;
+  case 3:  st = Save_Bmp(gItemParam[SAVEBMP]); break;
+  case 4:  st = Save_Dec(gItemParam[SAVEDEC]); break;
+  default: return;
+  }
+  DispFileInfo(st);
+  gBatFlag = 1;
+  ShowBattery();
 }
 
 static u8  AzOn = 0;                    // auto zoom changed the time base
@@ -231,6 +268,7 @@ void Process(void)
   gTransTimeSum = CalculateTimeSum(RECORD_DEPTH);          // 计算采样各个跳变的时间总和
   ProcessSmallWins();
   ZC_Scale();                                              // 图像显示
+  if (SamplFlag == 1) AutoSave();                          // save the new capture
 }
 
 /*******************************************************************************
@@ -253,6 +291,7 @@ u8 ZC_Scale(void)
   //  s32 L_Cnt = 0;
   s32 R_Cnt = 0;
   
+  FollowTriWidth();
   memset(gLCD_Buf, 0, LCD_BUF_WIDTH);                      // 显示屏幕数据清零
   if (gRunFlag || (gXposiAdd | gXposiDec))
   {
@@ -319,7 +358,7 @@ u8 ZC_Scale(void)
         if (TimeToPoint < 1) TimeToPoint = 1;
       } else
       {
-        while (TimeToPoint < 1)                      // 不足一个点时，累计下个时间到足一个点
+        while ((TimeToPoint < 1) && (R_Cnt + 2 < RECORD_DEPTH))                      // 不足一个点时，累计下个时间到足一个点
         {
           TransTime += TransformTime(++R_Cnt + 1);
           TimeToPoint = (TransTime * TIME_TO_POINT) / gTB_Scale[gItemParam[TIMEBASE]];

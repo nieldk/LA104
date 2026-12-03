@@ -16,6 +16,7 @@ I'm using IAR 4.6 locally.
 * Trigger presets per decoder (see "Trigger presets")
 * Auto zoom: hold K3 and K4 to fit the capture to the screen
 * Save VCD (File menu, SaveVcd) for PulseView and GTKWave
+* Save decoded frames as CSV (File menu, SaveDec) and AutoSave after each capture (see "Saving")
 * About screen (Setting menu, About) with author, donation link, hardware and build info
 * New startup screen with the build date
 
@@ -66,7 +67,7 @@ Changing the decoder, or one of its settings, sets the trigger. This overwrites 
 | CAN | GEQ_W, idle of 10 bit times, then the start of frame |
 | DMX512 | GEQ_W, break of 88 us, then the end of the break |
 
-* The width is calculated for the timebase set at that moment. After changing the timebase, change a decoder setting to recalculate it.
+* The width follows the timebase while you do not edit TriWidth by hand. At the fastest timebases the TriWidth limit (55) makes the width shorter than the preset.
 * CAN with Invert set and the DMX512 trigger are not yet tested on hardware.
 
 ### Auto zoom
@@ -75,7 +76,15 @@ After a capture, hold K3 and press K4. The timebase is set to the smallest one t
 
 ### Saving
 
-File menu: SaveBmp, SaveCsv, SaveVcd. Press OK to save to the USB disk. The VCD file has one wire per channel with timestamps and opens in PulseView and GTKWave.
+File menu: SaveBmp, SaveCsv, SaveVcd, SaveDec, AutoSave. Press OK on a Save item to save to the USB disk. The number is the next file number (up to 255).
+
+* SaveVcd: one wire per channel with timestamps, opens in PulseView and GTKWave.
+* SaveDec: the decoded frames of the last capture as DEC_nnn.CSV, one row per frame with the start time in ns. Supported for CAN, USB, DMX512 and SWD. Other decoders give "Err".
+  * CAN: Id, Ext, Rtr, Dlc, Data, CrcOk, Ack, Err
+  * USB: Pid, Name, Info (SOF frame number, or address.endpoint), Len, Data (first 8 bytes), Ok
+  * DMX512: Break (Value = length in us) or Slot (Slot number, Value, FrameErr)
+  * SWD: Packet (Port, Dir, Addr, Ack, Data, ParityOk) or Reset
+* AutoSave: Off, VCD, CSV, BMP or DEC. When set, every capture that finishes is saved in that format. The setting is kept with Setting, Save.
 
 ### About
 
