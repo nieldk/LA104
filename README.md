@@ -17,6 +17,7 @@ I'm using IAR 4.6 locally.
 * Auto zoom: hold K3 and K4 to fit the capture to the screen
 * Save VCD (File menu, SaveVcd) for PulseView and GTKWave
 * Save decoded frames as CSV (File menu, SaveDec) and AutoSave after each capture (see "Saving")
+* tools/dfuload.py: Python flasher for the DFU disk (port of gabonator's dfuload), see "Flashing"
 * About screen (Setting menu, About) with author, donation link, hardware and build info
 * New startup screen with the build date
 
@@ -85,6 +86,13 @@ File menu: SaveBmp, SaveCsv, SaveVcd, SaveDec, AutoSave. Press OK on a Save item
   * DMX512: Break (Value = length in us) or Slot (Slot number, Value, FrameErr)
   * SWD: Packet (Port, Dir, Addr, Ack, Data, ParityOk) or Reset
 * AutoSave: Off, VCD, CSV, BMP or DEC. When set, every capture that finishes is saved in that format. The setting is kept with Setting, Save.
+
+### Flashing
+
+Power on with the first button held, then copy the .hex file to the DFU drive, or use the script. Unmount the drive first.
+
+* Linux/macOS: `sudo python3 tools/dfuload.py /dev/sdX cp LA104_APP.hex`
+* Windows (Administrator prompt): `py tools\dfuload.py D: cp LA104_APP.hex`
 
 ### About
 
