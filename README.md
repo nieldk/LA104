@@ -80,7 +80,7 @@ After a capture, hold K3 and press K4. The timebase is set to the smallest one t
 File menu: SaveBmp, SaveCsv, SaveVcd, SaveDec, AutoSave. Press OK on a Save item to save to the USB disk. The number is the next file number (up to 255).
 
 * SaveVcd: one wire per channel with timestamps, opens in PulseView and GTKWave.
-* SaveDec: the decoded frames of the last capture as DEC_nnn.CSV, one row per frame with the start time in ns. Supported for CAN, USB, DMX512 and SWD. Other decoders give "Err".
+* SaveDec: the decoded frames of the last capture as DEC_nnn.CSV, one row per frame with the start time in ns. Supported for CAN, USB, DMX512, SWD, SPI, I2C and UART. User decoders give "NoD". All decoders store their frames in the same frame list (up to 448 frames per capture). Columns for SPI: Mosi, Miso, Bits (hex, one row per word). I2C: Start, Addr, Rw, Byte, Ack (Addr and Rw only on the first byte). UART: Byte, StopOk (CH1, sampled at bit centres).
   * CAN: Id, Ext, Rtr, Dlc, Data, CrcOk, Ack, Err
   * USB: Pid, Name, Info (SOF frame number, or address.endpoint), Len, Data (first 8 bytes), Ok
   * DMX512: Break (Value = length in us) or Slot (Slot number, Value, FrameErr)

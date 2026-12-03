@@ -37,7 +37,5 @@ u16  FrCsvLine(u8 Type, u16 k, u8 *s);
 void AnalyzeFrame(u8 Type);
 void Show_AnalyzeData(u8 Type);
 
-u16  SPI_AnalyzeDataStartCnt(u64 StartTime);
-u16  I2C_AnalyzeStartCnt(u64 StartTime);
 
 #endif

@@ -483,8 +483,24 @@ static u8 VcdNum64(u64 n)
     return 0;
 }
 
+static u16 gDcur;                              // time cursor for DecEmit
+static u64 gDt;
+
+static u8 DecEmit(u16 s0, const u8 *line)
+{
+    if(s0 < gDcur)
+    {
+        gDcur = TRI_START_NUM;
+        gDt = 0;
+    }
+    while((gDcur < s0) && (gDcur + 1 < RECORD_DEPTH)) gDt += TransformTime(++gDcur);
+    if(VcdNum64(gDt * 10)) return 1;               // ns
+    if(VcdStr((const char *)line)) return 1;
+    return VcdStr("\r\n");
+}
+
 /*******************************************************************************
- * Save_Dec: write the decoded frames as CSV (CAN, USB, DMX, SWD)
+ * Save_Dec: write the decoded frames as CSV (CAN, USB, DMX, SWD, SPI, I2C)
  * Param : FileNo file number     Return: 0x00 = OK
 *******************************************************************************/
 static u8 DecSave(u16 FileNo)
@@ -492,43 +508,41 @@ static u8 DecSave(u16 FileNo)
     u8  pFileName[12] = "DEC_    CSV";
     u16 pCluster[3];
     u32 pDirAddr[1];
-    u8  Type = gItemParam[INTYPE], Err = 0, ln[64];
+    u8  Type = gItemParam[INTYPE], Err = 0;
     const char *hd = FrCsvHead(Type);
-    u16 k, n = FrCount(), cur = TRI_START_NUM, s0;
-    u64 t = 0;
 
-    if(hd == 0) return FILE_RW_ERR;                // decoder without a frame list
+    if(hd == 0) return 5;                          // decoder without a frame list
     Make_Filename(FileNo, pFileName);
-    if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
+    if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return 6;
 
     gVk = 0;
     gVl = 0;
     gVcl = pCluster;
+    gDcur = TRI_START_NUM;
+    gDt = 0;
 
     Err |= VcdStr(hd);
-    for(k = 0; (k < n) && !Err; k++)
+    if(!Err)
     {
-        s0 = FrCsvLine(Type, k, ln);
-        if(s0 < cur)
+        u16 k, s0;
+        u8  ln[64];
+
+        for(k = 0; (k < FrCount()) && !Err; k++)
         {
-            cur = TRI_START_NUM;
-            t = 0;
+            s0 = FrCsvLine(Type, k, ln);
+            Err |= DecEmit(s0, ln);
         }
-        while((cur < s0) && (cur + 1 < RECORD_DEPTH)) t += TransformTime(++cur);
-        Err |= VcdNum64(t * 10);                   // ns
-        Err |= VcdStr((char *)ln);
-        Err |= VcdStr("\r\n");
     }
-    if(Err) return FILE_RW_ERR;
+    if(Err) return 7;
 
     if(gVk != 0)
     {
         memset(&DiskBuf[gVk], 0x20, 4096 - gVk);
         gVk = 0;
-        if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;
+        if(ProgFileSec(DiskBuf, pCluster) != OK) return 7;
         PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (gVl++ >> 1) & 3);
     }
-    if(CloseFile(DiskBuf, (u32)gVl * 4096, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
+    if(CloseFile(DiskBuf, (u32)gVl * 4096, pCluster, pDirAddr) != OK) return 8;
     if(gItemParam[SAVEDEC] < 255) gItemParam[SAVEDEC]++;
     return OK;
 }
@@ -670,8 +684,13 @@ void DispFileInfo(u8 Info)
         "Err",          /*"文件名不存在"   */
         "Err",          /*"文件操作错误"   */
         "Err",          /*"磁盘读写错误"   */
+        "NoD",          /* SaveDec: no frame list for this decoder */
+        "Opn",          /* SaveDec: file open failed */
+        "Wrt",          /* SaveDec: write failed */
+        "Cls",          /* SaveDec: close failed */
     };
-    
+    if(Info > 8) Info = 3;
+
     Set_Color(GRAY, RED);
     Show_Str6x8(FILE_ICO_X0, FILE_ICO_Y0, PRN, THIN, ((u8 *)&FnNote + 5 * Info));
     Delay_mS(500);
