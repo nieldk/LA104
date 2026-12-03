@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Capture viewer - LA104 (nieldk fork) - Sec1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0b0f1a; --bg-card:#0f1624; --bg-code:#080c14;
+  --border:#1a2236; --border2:#1e2a40;
+  /* Primary accent — kept the variable name --cyan (canary.js's --poll etc.
+     alias to it) but the value is now the violet-magenta neon from the
+     reference mockup, not literal cyan. */
+  --cyan:#39ff14; --cyan-dim:rgba(57,255,20,0.12); --cyan-border:rgba(57,255,20,0.4);
+  --red:#ff3d57; --red-dim:rgba(255,61,87,0.12); --red-border:rgba(255,61,87,0.38);
+  --amber:#ffb020; --amber-dim:rgba(255,176,32,0.1); --amber-border:rgba(255,176,32,0.38);
+  --green:#00e676; --green-dim:rgba(0,230,118,0.09); --green-border:rgba(0,230,118,0.32);
+  --purple:#b388ff; --purple-dim:rgba(179,136,255,0.1); --purple-border:rgba(179,136,255,0.32);
+  --text:#8899b4; --text-mid:#a0b4cc; --text-bright:#dde8f5;
+  --mono:'JetBrains Mono',monospace; --sans:'Inter',sans-serif;
+  /* legacy names kept for canary.js */
+  --panel:var(--bg-card); --ink:var(--text-bright); --mute:var(--text); --line:var(--border);
+  --field:#4b5967; --poll:var(--cyan); --select:var(--amber); --engage:var(--red); --ok:var(--green);
+}
+html { scroll-behavior: smooth; }
+body { background-color:var(--bg); color:var(--text); font-family:var(--sans); font-size:16px; line-height:1.7;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  background-image:
+    linear-gradient(rgba(255,255,255,0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.028) 1px, transparent 1px);
+  background-size:28px 28px; }
+
+nav { border-bottom:1px solid var(--border); padding:16px 0; position:sticky; top:env(safe-area-inset-top,0px); background:rgba(11,15,26,0.97); backdrop-filter:blur(10px); z-index:100; }
+.nav-inner { max-width:980px; margin:0 auto; padding:0 28px; display:flex; align-items:center; justify-content:space-between; }
+.nav-logo { font-family:var(--mono); font-size:13px; font-weight:700; color:var(--text-bright); letter-spacing:0.06em; }
+.nav-logo span { color:var(--cyan); text-shadow:0 0 8px var(--cyan-border); }
+
+/* ASCII logo — the exact banner the CLI prints on connect (chameleon
+   silhouette + CHAMELEON wordmark + ULTRA badge + tagline), same
+   green/amber split. overflow-x:auto is the fallback; the media query
+   below shrinks it to actually fit a phone width instead of relying on
+   scrolling. */
+.ascii-logo { font-family:var(--mono); white-space:pre; line-height:1.15; font-size:9px;
+  margin:28px 0 4px; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+.ascii-logo .g { color:var(--cyan); }
+.ascii-logo .y { color:var(--amber); }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+
+.page { max-width:980px; margin:0 auto; padding:0 28px 80px; }
+.eyebrow { padding:48px 0 0; font-family:var(--mono); font-size:11px; letter-spacing:0.14em; color:var(--text); text-transform:uppercase; display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:22px; }
+.eyebrow-sep { color:var(--border2); }
+.hero-sub { font-family:var(--mono); font-size:11px; letter-spacing:0.08em; color:var(--text); text-transform:uppercase; margin-bottom:10px; }
+h1 { font-family:var(--sans); font-size:clamp(26px,4.5vw,44px); font-weight:700; line-height:1.15; color:var(--text-bright); letter-spacing:-0.025em; margin-bottom:20px; }
+h1 em { font-style:italic; color:var(--cyan); text-shadow:0 0 12px var(--cyan-border); }
+.lead { font-family:var(--mono); font-size:13px; color:var(--text); line-height:1.8; max-width:760px; margin-bottom:28px; }
+.tags { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:32px; }
+.tag { font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:0.1em; text-transform:uppercase; padding:4px 12px; border-radius:3px; border:1px solid; }
+.tag-fw   { color:var(--green);  border-color:var(--green-border);  background:var(--green-dim); }
+.tag-py   { color:var(--amber);  border-color:var(--amber-border);  background:var(--amber-dim); }
+.tag-hf   { color:var(--cyan);   border-color:var(--cyan-border);   background:var(--cyan-dim); }
+.tag-new  { color:var(--purple); border-color:var(--purple-border); background:var(--purple-dim); }
+
+.meta-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); border:1px solid var(--border); border-radius:4px; overflow:hidden; margin-bottom:32px; background:var(--bg-card); }
+.meta-item { padding:16px 20px; border-right:1px solid var(--border); }
+.meta-item:last-child { border-right:none; }
+.meta-label { font-family:var(--mono); font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text); margin-bottom:5px; }
+.meta-val { font-family:var(--mono); font-size:13px; color:var(--text-bright); font-weight:500; }
+
+/* Each section header is a full, filled bar — not a thin rule — so it reads
+   as a hard break between sections at a glance, phone screen or not. */
+h2 { font-family:var(--mono); font-size:13px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-bright);
+  margin:48px 0 22px; padding:14px 18px; background:var(--green-dim); border:1px solid var(--green-border);
+  border-left:4px solid var(--amber); border-radius:0 6px 6px 0; display:flex; align-items:center; gap:14px; }
+h2::after { content:none; }
+h2 button { margin-left:auto; }
+h2:first-of-type { margin-top:28px; }
+.sec-num { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:22px; padding:0 7px;
+  border-radius:4px; background:var(--amber); color:var(--bg); font-size:11px; font-weight:700; flex-shrink:0; }
+
+strong { color:var(--text-bright); font-weight:600; }
+code { font-family:var(--mono); font-size:12px; background:var(--bg-code); border:1px solid var(--border2); padding:1px 7px; border-radius:3px; color:var(--amber); }
+
+/* tab bar — the primary nav, so it needs to visually outrank the content
+   below it rather than read as another muted mono-text row. Contained panel
+   + solid-fill active state reuses the same filled-cyan language the page's
+   primary buttons already use, so "active section" reads unmistakably. */
+.tabnav { position:sticky; top:var(--nav-h,52px); background:var(--bg); z-index:90; padding-top:14px; margin-bottom:10px; }
+/* Quicknav jump-links land each h2 at the viewport top, but nav+.tabnav are
+   both sticky and would cover it — scroll-margin-top reserves their combined
+   height so the jumped-to heading lands below them instead of behind them. */
+.tabpanel h2 { scroll-margin-top: var(--sticky-h, 160px); }
+.tabs { display:flex; flex-wrap:wrap; align-items:center; gap:10px; background:var(--bg-card); border:1px solid var(--border2); border-radius:8px; padding:7px; }
+.tabgroup { display:flex; flex-wrap:wrap; gap:4px; }
+.tabgroup-sep { width:1px; align-self:stretch; min-height:30px; background:var(--border2); }
+.tabbtn { background:transparent; border:1px solid transparent; color:var(--text-mid); border-radius:5px;
+  font-family:var(--mono); font-size:13px; font-weight:500; letter-spacing:.04em; padding:11px 18px; cursor:pointer; }
+.tabbtn:hover { color:var(--text-bright); background:rgba(255,255,255,0.04); }
+.tabbtn.active { color:#0b0f1a; background:var(--cyan); font-weight:700; }
+.tabpanel { display:none; }
+.tabpanel.active { display:block; }
+/* per-tab quick-jump strip, built from that tab's own h2 sections. Each
+   pill is a self-contained chip (visible border + its own number badge) and
+   gapped wide enough that adjacent pills don't read as one run-on strip.
+   nowrap + overflow-x:auto (not flex-wrap) because this strip lives inside
+   the sticky .tabnav: a tab with many sections (HF14A/MF1 has 13) would
+   wrap to a dozen-plus rows on a phone-width screen, making the sticky
+   header itself taller than the viewport and burying all real content
+   under it. A single horizontally-swipeable row keeps the sticky header's
+   height constant regardless of section count. */
+.quicknav { display:flex; flex-wrap:nowrap; gap:10px; padding:10px 0 12px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
+.qlink { flex-shrink:0; }
+.qlink { display:inline-flex; align-items:center; gap:7px; font-family:var(--mono); font-size:11px; letter-spacing:.03em; color:var(--text-mid); background:var(--bg-card); border:1px solid var(--border2); border-radius:14px; padding:5px 13px 5px 6px; text-decoration:none; cursor:pointer; }
+.qlink:hover { color:var(--text-bright); border-color:var(--cyan-border); background:var(--cyan-dim); }
+.qlink .sec-num { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--amber-dim); color:var(--amber); font-size:10px; }
+
+/* callout card */
+.card { background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--cyan); border-radius:0 4px 4px 0; padding:20px 22px; margin:22px 0; }
+.card-amber { border-left-color:var(--amber); }
+.card-red { border-left-color:var(--red); }
+.card-label { font-family:var(--mono); font-size:10px; letter-spacing:0.14em; text-transform:uppercase; margin-bottom:10px; color:var(--cyan); }
+.card-amber .card-label { color:var(--amber); }
+.card-red .card-label { color:var(--red); }
+.card p { font-size:14px; color:var(--text-mid); line-height:1.8; }
+
+/* status */
+.status { display:flex; align-items:center; gap:14px; background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--cyan); border-radius:0 4px 4px 0; padding:18px 22px; }
+.lamp { width:18px; height:18px; border-radius:50%; background:var(--cyan); opacity:.4; box-shadow:0 0 0 5px var(--cyan-dim); flex:none; transition:background .2s,box-shadow .2s,opacity .2s; }
+.lamp.on { background:var(--green); opacity:1; box-shadow:0 0 0 5px rgba(0,230,118,0.22); }
+.lamp.wait { background:var(--amber); opacity:1; }
+.lamp.alert { background:var(--red); opacity:1; animation:pulse 1s ease-out 3; }
+@keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(255,61,87,0.6)} 100%{box-shadow:0 0 0 22px transparent} }
+.status b { display:block; font-family:var(--mono); font-size:13px; font-weight:500; color:var(--text-bright); }
+.status span { font-size:13.5px; color:var(--text); }
+.status button { margin-left:auto; }
+
+/* Buttons default to an outlined/glow treatment (dark fill, neon border,
+   soft glow on hover) per the reference mockup — most buttons there read as
+   secondary actions. The two true primary CTAs on the page (#btn Connect,
+   #arm) stay solid-filled so there's still one unmistakable "do this" pill
+   per section, matching the mockup's two filled buttons. */
+button { display:inline-flex; align-items:center; gap:8px; padding:10px 22px; border-radius:4px;
+  border:1px solid var(--cyan-border); background:var(--cyan-dim); color:var(--cyan);
+  font-family:var(--mono); font-size:12px; letter-spacing:0.08em; font-weight:500; cursor:pointer;
+  transition:background .15s, box-shadow .15s, opacity .15s; }
+button:hover { background:rgba(57,255,20,0.22); box-shadow:0 0 14px rgba(57,255,20,0.35); }
+/* .ghost needs a solid, opaque panel + a border with real contrast against
+   it — not a border barely darker/lighter than whatever it's sitting on
+   (card, header bar, etc). A dark solid fill reads as a distinct box on
+   any background; the pale border is what actually sells "clickable". */
+button.ghost { background:var(--bg-code); color:var(--text-bright); border:1px solid var(--text-mid); font-weight:600; box-shadow:0 1px 0 rgba(0,0,0,0.3); }
+button.ghost:hover { border-color:var(--cyan); background:var(--cyan-dim); color:var(--text-bright); box-shadow:none; }
+button.danger { background:var(--red); border-color:var(--red); color:#1a0b0e; }
+button.danger:hover { background:var(--red); box-shadow:0 0 14px rgba(255,61,87,0.4); }
+button.small { padding:7px 14px; font-size:11px; }
+button:disabled { opacity:.45; cursor:default; box-shadow:none; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+#btn, #arm { background:var(--cyan); border-color:var(--cyan); color:#0b0f1a; }
+#btn:hover, #arm:hover { opacity:.85; box-shadow:0 0 16px var(--cyan-border); }
+
+.opts { display:flex; flex-wrap:wrap; gap:10px 22px; margin:18px 0 0; font-family:var(--mono); font-size:12px; color:var(--text); }
+.opts label { display:flex; align-items:center; gap:9px; cursor:pointer; }
+/* iOS-style pill toggle, built purely with CSS on the existing <input
+   type=checkbox> — no markup change needed. Scoped to .opts so it can't
+   affect a checkbox elsewhere on the page. */
+.opts input[type=checkbox] { appearance:none; -webkit-appearance:none; width:34px; height:19px; border-radius:999px;
+  background:var(--border2); border:1px solid var(--border2); position:relative; cursor:pointer; flex:none;
+  transition:background .2s, border-color .2s; }
+.opts input[type=checkbox]::before { content:''; position:absolute; top:2px; left:2px; width:13px; height:13px;
+  border-radius:50%; background:var(--text-mid); transition:transform .2s, background .2s; }
+.opts input[type=checkbox]:checked { background:var(--cyan-dim); border-color:var(--cyan); }
+.opts input[type=checkbox]:checked::before { transform:translateX(15px); background:var(--cyan); }
+.msg { display:none; margin:14px 0; padding:12px 16px; border-radius:0 4px 4px 0; border:1px solid var(--red-border); border-left:3px solid var(--red); background:var(--red-dim); color:var(--red); font-size:14px; }
+.msg.show { display:block; }
+
+ul { list-style:none; }
+li.ev { background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--field); border-radius:0 4px 4px 0; padding:12px 16px; margin-bottom:8px; }
+li.ev.l1 { border-left-color:var(--cyan); }
+li.ev.l2 { border-left-color:var(--amber); }
+li.ev.l3 { border-left-color:var(--red); }
+li.ev.test { border-left-color:var(--green); }
+.top { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+.top strong { font-family:var(--sans); font-size:15px; }
+.top time { margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--text); }
+.det { font-size:13.5px; color:var(--text); line-height:1.65; margin-top:4px; }
+.gap { font-size:13.5px; color:var(--red); margin-top:4px; }
+.ctl { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+select { font-family:var(--mono); font-size:12px; padding:10px 12px; border-radius:4px; border:1px solid var(--border2); background:var(--bg-card); color:var(--text-mid); }
+details { margin-top:8px; }
+summary { cursor:pointer; font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text); }
+pre { margin-top:8px; padding:16px; border:1px solid var(--border); border-radius:4px; background:var(--bg-code); overflow-x:auto; font-family:var(--mono); font-size:12.5px; line-height:1.7; color:var(--text); white-space:pre; }
+.nonce { margin-top:6px; font-family:var(--mono); font-size:12px; color:var(--text-mid); overflow-wrap:anywhere; }
+.empty { margin-top:8px; padding:16px; border:1px dashed var(--border2); border-radius:4px; font-size:14px; color:var(--text); }
+.cfgf { display:inline-flex; flex-direction:column; gap:4px; font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--text); }
+.cfgf input, .cfgf select { padding:8px 10px; border-radius:4px; border:1px solid var(--border2); background:var(--bg-code); color:var(--text-bright); font-family:var(--mono); font-size:12px; letter-spacing:0; text-transform:none; width:13ch; }
+.cfgf textarea { padding:8px 10px; border-radius:4px; border:1px solid var(--border2); background:var(--bg-code); color:var(--text-bright); font-family:var(--mono); font-size:12px; letter-spacing:0; text-transform:none; width:100%; min-height:64px; resize:vertical; }
+.shell-log { margin-top:14px; padding:12px 14px; border-radius:4px; border:1px solid var(--border2); background:var(--bg-code);
+  color:var(--text-mid); font-family:var(--mono); font-size:12px; line-height:1.6; white-space:pre-wrap; word-break:break-all;
+  max-height:420px; overflow-y:auto; }
+.shell-log .sh-tx { color:var(--text-bright); }
+.shell-log .sh-ok { color:var(--green); }
+.shell-log .sh-err { color:var(--red); }
+.shell-log .sh-meta { color:var(--text); }
+
+.term-screen { height:420px; overflow-y:auto; padding:12px 14px; border-radius:4px; border:1px solid var(--border2);
+  background:#05070c; color:#c9f7d8; font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace; font-size:13px;
+  line-height:1.45; white-space:pre-wrap; word-break:break-word; }
+.term-out .term-echo { color:#7fd4ff; }
+.term-out .term-err { color:var(--red); }
+.term-out .term-meta { color:var(--text-mid); }
+.term-line { display:flex; }
+.term-prompt { color:var(--green); flex:0 0 auto; }
+.term-typed { color:#c9f7d8; white-space:pre; }
+.term-cursor { display:inline-block; width:0.6em; height:1.1em; background:#c9f7d8; margin-left:1px;
+  animation:term-blink 1s steps(1) infinite; vertical-align:text-bottom; }
+@keyframes term-blink { 50% { opacity:0; } }
+.term-hidden-input { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
+.cfgf.wide { width:100%; }
+.cfgf input.badhex { border-color:var(--red); box-shadow:0 0 0 1px var(--red-border); }
+.hexmsg { color:var(--red); font-size:10px; letter-spacing:0; text-transform:none; min-height:0; }
+.cfgf.wide input { width:100%; }
+.block { background:var(--bg-card); border:1px solid var(--border); border-radius:4px; padding:18px 20px; margin-bottom:16px; }
+.block h3 { font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-bright); margin-bottom:12px; }
+.block .ctl { margin-top:10px; }
+.row { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:flex-end; }
+.result { margin-top:10px; font-family:var(--mono); font-size:12.5px; color:var(--text-mid); overflow-wrap:anywhere; white-space:pre-wrap; }
+.result.err { color:var(--red); }
+.result.ok { color:var(--green); }
+table.tbl { width:100%; border-collapse:collapse; margin-top:10px; font-family:var(--mono); font-size:12px; }
+table.tbl th, table.tbl td { border:1px solid var(--border); padding:6px 10px; text-align:left; color:var(--text-mid); }
+table.tbl th { color:var(--text-bright); background:var(--bg-code); font-weight:500; }
+table.tbl input, table.tbl select { width:100%; font-size:11.5px; padding:5px 6px; }
+
+footer { border-top:1px solid var(--border); padding:32px 0; }
+.footer-inner { max-width:980px; margin:0 auto; padding:0 28px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.footer-l { font-family:var(--mono); font-size:12px; color:var(--text); }
+.footer-l span { color:var(--cyan); }
+.footer-r { font-family:var(--mono); font-size:11px; color:var(--border2); }
+.footer-donate { color:var(--cyan); text-decoration:none; }
+.footer-donate:hover { text-decoration:underline; }
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+@media (max-width:600px) {
+  /* Most traffic is phones — tighten side padding, shrink the tab bar so
+     8 tabs don't eat the screen, and let wide result tables scroll instead
+     of squeezing or overflowing the viewport. */
+  .nav-inner, .page, .footer-inner { padding-left:16px; padding-right:16px; }
+  .page { padding-bottom:60px; }
+  .meta-grid { grid-template-columns:1fr 1fr; }
+  .status { flex-wrap:wrap; }
+  .status button { margin-left:0; }
+  .ascii-logo { font-size:5px; }
+  .tabs { padding:5px; gap:6px; }
+  .tabgroup { gap:3px; }
+  .tabbtn { padding:9px 12px; font-size:12px; }
+  .tabgroup-sep { display:none; }
+  .qlink { padding:6px 12px 6px 6px; }
+  .row, .ctl { gap:8px 10px; }
+  pre, .result, .nonce { font-size:11.5px; word-break:break-all; }
+  table.tbl { display:block; overflow-x:auto; white-space:nowrap; -webkit-overflow-scrolling:touch; }
+  table.tbl thead, table.tbl tbody, table.tbl tr { display:table-row; }
+  table.tbl th, table.tbl td { display:table-cell; }
+}
+@media (prefers-reduced-motion:reduce) { .lamp.alert { animation:none; } }
+
+#plotbox { border:1px solid var(--border2); border-radius:4px; background:#080c14; overflow:hidden; }
+#plotbox canvas { display:block; cursor:crosshair; touch-action:none; }
+#readout { font-family:var(--mono); font-size:12px; margin-top:8px; min-height:1.6em; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-logo">Sec1<span>.dk</span></span>
+  </div>
+</nav>
+
+<div class="page">
+
+  <pre class="ascii-logo" aria-hidden="true"><span class="g">██╗      █████╗ </span><span class="y"> ██╗ ██████╗ ██╗  ██╗</span>
+<span class="g">██║     ██╔══██╗</span><span class="y">███║██╔═████╗██║  ██║</span>
+<span class="g">██║     ███████║</span><span class="y">╚██║██║██╔██║███████║</span>
+<span class="g">██║     ██╔══██║</span><span class="y"> ██║████╔╝██║╚════██║</span>
+<span class="g">███████╗██║  ██║</span><span class="y"> ██║╚██████╔╝     ██║</span>
+<span class="g">╚══════╝╚═╝  ╚═╝</span><span class="y"> ╚═╝ ╚═════╝      ╚═╝</span></pre>
+  <span class="sr-only">LA104 capture viewer</span>
+
+  <div class="eyebrow">
+    <span>Firmware</span><span class="eyebrow-sep">/</span>
+    <span>Offline viewer</span><span class="eyebrow-sep">/</span>
+    <span>VCD, CSV, decoded frames</span>
+  </div>
+
+  <div class="hero-sub">Live Tool</div>
+  <h1><em>Capture viewer</em><br>for the LA104 (nieldk fork)</h1>
+
+  <p class="lead">
+    Open the files saved by the LA104: <code>DATA_nnn.VCD</code>, <code>DATA_nnn.CSV</code> and
+    <code>DEC_nnn.CSV</code>. Everything runs in the browser, nothing is uploaded.<br>
+    Wheel zooms, drag pans, click sets cursor A, shift-click sets cursor B.
+  </p>
+
+  <div class="tags">
+    <span class="tag tag-fw">Firmware</span>
+    <span class="tag tag-py">VCD / CSV</span>
+    <span class="tag tag-hf">CAN / USB / DMX / SWD</span>
+    <span class="tag tag-new">Offline</span>
+  </div>
+
+  <div class="meta-grid">
+    <div class="meta-item"><div class="meta-label">Author</div><div class="meta-val">Niel Nielsen</div></div>
+    <div class="meta-item"><div class="meta-label">Platform</div><div class="meta-val">LA104</div></div>
+    <div class="meta-item"><div class="meta-label">Input</div><div class="meta-val">Saved files</div></div>
+    <div class="meta-item"><div class="meta-label">Channels</div><div class="meta-val">4</div></div>
+  </div>
+
+  <h2><span class="sec-num">01</span>Files</h2>
+
+  <div class="status">
+    <div class="lamp" id="lamp"></div>
+    <div><b id="st">No capture loaded</b><span id="stsub">Drop files here, or use the buttons.</span></div>
+    <button id="btnOpen">Open files</button>
+    <button id="btnDir" class="ghost" style="display:none">Open drive</button>
+  </div>
+  <input type="file" id="fileIn" multiple accept=".vcd,.csv,.VCD,.CSV" style="display:none">
+  <div class="msg" id="err" role="alert"></div>
+  <div class="det" id="fileInfo"></div>
+
+  <div class="tabnav">
+    <div class="tabs" id="tabs">
+      <div class="tabgroup">
+        <button class="tabbtn active" data-tab="wave">Waveform</button>
+        <button class="tabbtn" data-tab="frames">Decoded frames</button>
+        <button class="tabbtn" data-tab="about">About</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="tabpanel active" id="tab-wave">
+    <h2><span class="sec-num">02</span>Waveform</h2>
+    <div class="opts" style="margin:0 0 12px">
+      <button class="small ghost" id="bFit">Fit</button>
+      <button class="small ghost" id="bIn">Zoom in</button>
+      <button class="small ghost" id="bOut">Zoom out</button>
+      <button class="small ghost" id="bPng">Save PNG</button>
+      <label><input type="checkbox" id="oLbl" checked> Frame labels</label>
+    </div>
+    <div id="plotbox"><canvas id="cv"></canvas></div>
+    <div class="det" id="readout">Hover the plot for time and levels.</div>
+    <table class="tbl" id="meas"></table>
+  </section>
+
+  <section class="tabpanel" id="tab-frames">
+    <h2><span class="sec-num">03</span>Decoded frames</h2>
+    <div class="det" id="frInfo">Load a <code>DEC_nnn.CSV</code> file. Click a row to jump to it in the waveform.</div>
+    <div style="overflow-x:auto"><table class="tbl" id="frTbl"></table></div>
+  </section>
+
+  <section class="tabpanel" id="tab-about">
+    <h2><span class="sec-num">04</span>About</h2>
+    <div class="card"><div class="card-label">Files</div>
+      <p><code>*.VCD</code> one wire per channel, 10 ns timescale. <code>DATA_nnn.CSV</code> time in ns and the level of CH1 to CH4 after each change.
+      <code>DEC_nnn.CSV</code> one row per decoded frame (CAN, USB, DMX512, SWD) with its start time in ns.
+      Use the File menu on the LA104, or AutoSave, to write them.</p></div>
+    <div class="card card-amber"><div class="card-label">Notes</div>
+      <p>A decoded frame is drawn from its start to the start of the next frame, because the file has the start time only.
+      Open the drive reads the files straight from the LA104 disk where the browser allows it (Chrome, Edge).</p></div>
+    <div class="card"><div class="card-label">Source</div>
+      <p><a href="https://github.com/nieldk/LA104" style="color:var(--cyan)">github.com/nieldk/LA104</a></p></div>
+  </section>
+
+</div>
+
+<script src="la104.js?v=3"></script>
+</body>
+</html>

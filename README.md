@@ -87,7 +87,11 @@ File menu: SaveBmp, SaveCsv, SaveVcd, SaveDec, AutoSave. Press OK on a Save item
   * SWD: Packet (Port, Dir, Addr, Ack, Data, ParityOk) or Reset
 * AutoSave: Off, VCD, CSV, BMP or DEC. When set, every capture that finishes is saved in that format. The setting is kept with Setting, Save.
 
-### Flashing
+### Web viewer
+
+`web/la104.html` and `web/la104.js` view saved files in the browser: DATAnnn.VCD or DATAnnn.CSV for the waveform and DEC_nnn.CSV for the decoded frames. Open the files, or open the USB drive in a browser with the File System Access API. Serve both files from the same origin; the script is external so a strict CSP works.
+
+## Flashing
 
 Power on with the first button held, then copy the .hex file to the DFU drive, or use the script. Unmount the drive first.
 
