@@ -909,6 +909,7 @@ static u8 FrBytes(u8 *p, const u8 *src, u8 n, u8 fmt, u8 max)
 {
     u8 i, len = 0, tmp[4], l;
 
+    if(max > 27) max = 27;                     // callers use 28 byte buffers
     for(i = 0; i < n; i++)
     {
         l = FrByte(tmp, src[i], fmt);

@@ -100,7 +100,7 @@ void Make_Filename(u16 FileNo, unsigned char *FileName)
  * Param        : u16 FileNo 
  * Return       : u8   
 *******************************************************************************/
-u8 Save_Bmp(u16 FileNo)
+static u8 BmpSave(u16 FileNo)
 {
     u8  pFileName[12] = "IMG_    BMP";
     u16 pCluster[3];
@@ -113,7 +113,6 @@ u8 Save_Bmp(u16 FileNo)
     u16 k = 0, l = 0;
     u32 length = 4096;
 
-    USB_Connect(DISABLE);
     Make_Filename(FileNo, pFileName);
     if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return Rvalue;
     memcpy(DiskBuf, BmpHead, 54);
@@ -195,16 +194,25 @@ u8 Save_Bmp(u16 FileNo)
     }                                           
 
     if(CloseFile(DiskBuf, 152 *2* 512, pCluster, pDirAddr) != OK) return FILE_RW_ERR;
-    if(gItemParam[SAVEBMP] < 99) gItemParam[SAVEBMP]++;
-    USB_Connect(ENABLE);
+    if(gItemParam[SAVEBMP] < 255) gItemParam[SAVEBMP]++;
     return OK;
 }
 
 
+u8 Save_Bmp(u16 FileNo)
+{
+    u8 r;
+
+    USB_Connect(DISABLE);
+    r = BmpSave(FileNo);
+    USB_Connect(ENABLE);
+    return r;
+}
+
 /*******************************************************************************
 Save_Csv: 保存采集数据缓存区为CSV格式    输入：文件编号     返回值：0x00=成功
 *******************************************************************************/
-u8 Save_Csv(s16 FileNo)
+static u8 CsvSave(s16 FileNo)
 {
 
     u8 pFileName[12] = "DATA    CSV";
@@ -219,7 +227,6 @@ u8 Save_Csv(s16 FileNo)
 
     length = 4096;
 
-    USB_Connect(DISABLE);
     Make_Filename(FileNo, pFileName);
     if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return Rvalue;
 
@@ -302,17 +309,24 @@ u8 Save_Csv(s16 FileNo)
 
     if(k != 0)
     {
-        DiskBuf[k++] = 0x0d;
-        DiskBuf[k++] = 0x0a;
         memset(&DiskBuf[k], 0x20, (length - k));
         k = 0;
         if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;     // 写入数据
         PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);              // 进度指示
     }
     if(CloseFile(DiskBuf, l * length, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
-    if(gItemParam[SAVECSV] < 99) gItemParam[SAVECSV]++;
-    USB_Connect(ENABLE);
+    if(gItemParam[SAVECSV] < 255) gItemParam[SAVECSV]++;
     return OK;
+}
+
+u8 Save_Csv(s16 FileNo)
+{
+    u8 r;
+
+    USB_Connect(DISABLE);
+    r = CsvSave(FileNo);
+    USB_Connect(ENABLE);
+    return r;
 }
 
 /*******************************************************************************
@@ -359,7 +373,7 @@ static u8 VcdNum(u32 n)
     return 0;
 }
 
-u8 Save_Vcd(u16 FileNo)
+static u8 VcdSave(u16 FileNo)
 {
     u8  pFileName[12] = "DATA    VCD";
     u16 pCluster[3];
@@ -369,7 +383,6 @@ u8 Save_Vcd(u16 FileNo)
     u32 LastT = 0;
     u8  Id[4] = { 'a', 'b', 'c', 'd' };
 
-    USB_Connect(DISABLE);
     Make_Filename(FileNo, pFileName);
     if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
 
@@ -433,9 +446,18 @@ u8 Save_Vcd(u16 FileNo)
         PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (gVl++ >> 1) & 3);
     }
     if(CloseFile(DiskBuf, (u32)gVl * 4096, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
-    if(gItemParam[SAVEVCD] < 99) gItemParam[SAVEVCD]++;
-    USB_Connect(ENABLE);
+    if(gItemParam[SAVEVCD] < 255) gItemParam[SAVEVCD]++;
     return OK;
+}
+
+u8 Save_Vcd(u16 FileNo)
+{
+    u8 r;
+
+    USB_Connect(DISABLE);
+    r = VcdSave(FileNo);
+    USB_Connect(ENABLE);
+    return r;
 }
 
 /*******************************************************************************
@@ -457,7 +479,7 @@ u16 Load_File_Num(u8 Tpye)
         memset(DiskBuf, 0, 4096);
         memcpy(pFileName, "IMG_    BMP", 12);
         Make_Filename(FileNo, pFileName);
-        while(OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK)
+        while((FileNo < 255) && (OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK))
         {
             FileNo++;
             Make_Filename(FileNo, pFileName);
@@ -467,7 +489,7 @@ u16 Load_File_Num(u8 Tpye)
         memset(DiskBuf, 0, 4096);
         memcpy(pFileName, "FILE    DAT", 12);
         Make_Filename(FileNo, pFileName);
-        while(OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK)
+        while((FileNo < 255) && (OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK))
         {
             FileNo++;
             Make_Filename(FileNo, pFileName);
@@ -477,7 +499,7 @@ u16 Load_File_Num(u8 Tpye)
         memset(DiskBuf, 0, 4096);
         memcpy(pFileName, "DATA    BUF", 12);
         Make_Filename(FileNo, pFileName);
-        while(OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK)
+        while((FileNo < 255) && (OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK))
         {
             FileNo++;
             Make_Filename(FileNo, pFileName);
@@ -487,7 +509,7 @@ u16 Load_File_Num(u8 Tpye)
         memset(DiskBuf, 0, 4096);
         memcpy(pFileName, "DATA    CSV", 12);
         Make_Filename(FileNo, pFileName);
-        while(OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK)
+        while((FileNo < 255) && (OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK))
         {
             FileNo++;
             Make_Filename(FileNo, pFileName);
@@ -497,7 +519,7 @@ u16 Load_File_Num(u8 Tpye)
         memset(DiskBuf, 0, 4096);
         memcpy(pFileName, "DATA    VCD", 12);
         Make_Filename(FileNo, pFileName);
-        while(OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK)
+        while((FileNo < 255) && (OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK))
         {
             FileNo++;
             Make_Filename(FileNo, pFileName);
