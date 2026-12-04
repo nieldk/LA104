@@ -20,6 +20,18 @@ static void PgAdd(u8 v, u16 n)
     while(n-- && (PgN < PG_LEN)) PgBuf[PgN++] = v;
 }
 
+// Short pulses first: the FPGA only accepts a trigger after about 10 earlier edges
+static void PgPre(void)
+{
+    u8 i;
+
+    for(i = 0; i < 8; i++)
+    {
+        PgAdd(1, 1);
+        PgAdd(0, 1);
+    }
+}
+
 /*********************************** CAN ************************************/
 
 static u16 PgCrc15(const u8 *b, u16 n)
@@ -54,6 +66,7 @@ static void PgCan(u16 id, const u8 *d, u8 len)
     for(i = 0; i < 15; i++) b[n++] = (u8)((crc >> (14 - i)) & 1);
 
     PgN = 0;
+    PgPre();
     PgAdd(1, 12);                                  // idle, the CAN trigger needs 10 bits before SOF
     for(i = 0; i < n; i++)
     {
@@ -78,6 +91,7 @@ static void PgDmx(const u8 *d, u8 n)
     u8 i, k;
 
     PgN = 0;
+    PgPre();
     PgAdd(1, 4);
     PgAdd(0, 24);                                  // break 96 us
     PgAdd(1, 3);                                   // MAB 12 us

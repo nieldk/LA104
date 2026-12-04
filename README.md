@@ -56,7 +56,7 @@ Select the output in the Out menu, then press OK while the menu is open, or pres
 | USB | P1 = D+, P2 = D- | Low speed SOF, SETUP, DATA0, ACK |
 | SWD | P1 = SWCLK, P2 = SWDIO | Line reset and IDCODE read |
 
-Loop an output back to a channel to test a decoder, for example CAN P1 to CH1 with the CAN decoder at 500K.
+Loop an output back to a channel to test a decoder, for example CAN P1 to CH1 with the CAN decoder at 500K. Start the capture first, then press OK (K4). The FPGA needs about 10 edges before it can trigger, so the CAN and DMX512 outputs start with a burst of short pulses. For CAN use a timebase of 0.5 uS/div or slower, see "Trigger presets".
 
 ### Trigger presets
 
