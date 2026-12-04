@@ -635,15 +635,13 @@ void Show_Startup_Info(void)
   for(u8 r = 0; r < 5; r++)
     Disp_Str8x14(0, 120 - 16 * r, BLK, BLK, PRN, "                                        ");
   Disp_Str8x14(80, 120, WHT,  BLK, PRN, "LA104 Logic Analyzer");
-  Disp_Str8x14(96, 104, CYN_, BLK, PRN, "sec1.dk edition");
+  Disp_Str8x14(88, 104, CYN_, BLK, PRN, "Phreakbyte edition");
   Disp_Str8x14(88,  88, WHT,  BLK, PRN, APP_VERSION);
   Disp_Str8x14(64,  72, GRAY, BLK, PRN, "github.com/nieldk/LA104");
   Disp_Str8x14(8*8, 56, WHT,  BLK, PRN, "Boot: ");
-  for(u8 i =0;i<10;i++){
+  for(u8 i = 0; i < 15; i++){                    // 15 x 100 ms: splash stays 1.5 s
     Disp_Str8x14(8*8+8*6 + (i*8),56,WHT,BLK,PRN,".");
-    Delay_mS(50);
-    if(__Bios(FPGADEV, DONE) ==1) // early exit on startup
-      return;
+    Delay_mS(100);
   }
   if(__Bios(FPGADEV, DONE) == 0) while(1){}       // FPGA configuration error: do not enter the APP /* Prevent main app running if FPGA fails*/
   
