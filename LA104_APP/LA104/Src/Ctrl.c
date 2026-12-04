@@ -1259,14 +1259,14 @@ u8 KeyQuickAct(void)
     }else if ((gKeyActv & ENCD_1p)){
       gXposiAdd = 1;     
     } else if ((gKeyActv & ENCD_2p)){
-      if(gItemParam[TIMEBASE+TB_TB] < gItemParamMax[TIMEBASE+TB_TB])
+      if(gItemParam[(u16)TIMEBASE + TB_TB] < gItemParamMax[(u16)TIMEBASE + TB_TB])
       {
-        gItemParam[TIMEBASE+TB_TB] += (u16)(gItemParamStep[TIMEBASE+TB_TB]);
+        gItemParam[(u16)TIMEBASE + TB_TB] += (u16)(gItemParamStep[(u16)TIMEBASE + TB_TB]);
       }  
     } else if ((gKeyActv & ENCD_2n)){
-      if(gItemParam[TIMEBASE+TB_TB] > gItemParamMin[TIMEBASE+TB_TB])
+      if(gItemParam[(u16)TIMEBASE + TB_TB] > gItemParamMin[(u16)TIMEBASE + TB_TB])
       {
-        gItemParam[TIMEBASE+TB_TB] -= (u16)(gItemParamStep[TIMEBASE+TB_TB]);
+        gItemParam[(u16)TIMEBASE + TB_TB] -= (u16)(gItemParamStep[(u16)TIMEBASE + TB_TB]);
       }  
     } 
     else 
