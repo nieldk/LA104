@@ -486,12 +486,12 @@ static const u16 SrLenBase[29] = {
     3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258 };
 static const u8  SrLenExtra[29] = {
     0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0 };
-static const char * const SrName[SR_ENT] = { "version", "metadata", "logic-1-1" };
+static const char SrMdHead[] = "[global]\nsigrok version=0.5.2\n\n[device 1]\ncapturefile=logic-1\n"
+                               "total probes=4\nsamplerate=";
+static const char SrMdTail[] = "\ntotal analog=0\nprobe1=CH1\nprobe2=CH2\nprobe3=CH3\nprobe4=CH4\nunitsize=1\n";
 
 static u32 gSrOff, gSrCrc, gSrCsz, gSrUsz, gSrAcc;
 static u8  gSrNb, gSrPrev, gSrHave;
-static u32 gSrEOff[SR_ENT], gSrECrc[SR_ENT], gSrECsz[SR_ENT], gSrEUsz[SR_ENT];
-static u8  gSrMd[176];
 
 static u8 SrByte(u8 c)
 {
@@ -583,37 +583,76 @@ static u8 SrRun(u8 b, u32 n)                   // n samples of state b
     return Err;
 }
 
-static u8 SrLocal(u8 e, u8 method, u8 flags)   // local file header
+static u8 SrLocal(const char *name, u8 method, u8 flags, u32 crc, u32 csz, u32 usz)   // local file header
 {
-    u8 Err = 0, k;
+    u8 Err = 0;
 
-    gSrEOff[e] = gSrOff;
     Err |= SrLe(0x04034B50, 4);
     Err |= SrLe(20, 2);
     Err |= SrLe(flags, 2);
     Err |= SrLe(method, 2);
     Err |= SrLe(0, 2);                         // time
     Err |= SrLe(0x21, 2);                      // date 1980-01-01
-    Err |= SrLe(flags ? 0 : gSrECrc[e], 4);
-    Err |= SrLe(flags ? 0 : gSrECsz[e], 4);
-    Err |= SrLe(flags ? 0 : gSrEUsz[e], 4);
-    Err |= SrLe(strlen(SrName[e]), 2);
+    Err |= SrLe(crc, 4);
+    Err |= SrLe(csz, 4);
+    Err |= SrLe(usz, 4);
+    Err |= SrLe(strlen(name), 2);
     Err |= SrLe(0, 2);
-    for(k = 0; SrName[e][k]; k++) Err |= SrByte(SrName[e][k]);
+    while(*name) Err |= SrByte(*name++);
     return Err;
 }
 
-static u8 SrStored(u8 e, const u8 *d, u16 n)   // stored entry with known size
+static u8 SrCentral(const char *name, u8 method, u32 crc, u32 csz, u32 usz, u32 off)
 {
-    u32 crc = 0xFFFFFFFF;
-    u16 i;
-    u8  Err;
+    u8 Err = 0;
 
-    for(i = 0; i < n; i++) crc = SrCrcB(crc, d[i]);
-    gSrECrc[e] = ~crc;
-    gSrECsz[e] = gSrEUsz[e] = n;
-    Err = SrLocal(e, 0, 0);
-    for(i = 0; i < n; i++) Err |= SrByte(d[i]);
+    Err |= SrLe(0x02014B50, 4);
+    Err |= SrLe(20, 2);
+    Err |= SrLe(20, 2);
+    Err |= SrLe(method ? 8 : 0, 2);            // flags: data descriptor for deflate
+    Err |= SrLe(method, 2);
+    Err |= SrLe(0, 2);
+    Err |= SrLe(0x21, 2);
+    Err |= SrLe(crc, 4);
+    Err |= SrLe(csz, 4);
+    Err |= SrLe(usz, 4);
+    Err |= SrLe(strlen(name), 2);
+    Err |= SrLe(0, 2);
+    Err |= SrLe(0, 2);
+    Err |= SrLe(0, 2);
+    Err |= SrLe(0, 2);
+    Err |= SrLe(0, 4);
+    Err |= SrLe(off, 4);
+    while(*name) Err |= SrByte(*name++);
+    return Err;
+}
+
+static u8 SrMdPart(const char *s, u32 *crc, u32 *len, u8 wr)
+{
+    u8 Err = 0;
+
+    for(; *s; s++)
+    {
+        *crc = SrCrcB(*crc, (u8)*s);
+        (*len)++;
+        if(wr) Err |= SrByte((u8)*s);
+    }
+    return Err;
+}
+
+// metadata text; wr = 0 only measures it (CRC and length)
+static u8 SrMd(u8 wr, u32 rate, u32 *crc, u32 *len)
+{
+    char r[12];
+    u8   Err;
+
+    sprintf(r, "%lu", (unsigned long)rate);
+    *crc = 0xFFFFFFFF;
+    *len = 0;
+    Err  = SrMdPart(SrMdHead, crc, len, wr);
+    Err |= SrMdPart(r, crc, len, wr);
+    Err |= SrMdPart(SrMdTail, crc, len, wr);
+    *crc = ~*crc;
     return Err;
 }
 
@@ -622,15 +661,17 @@ static u8 SrSave(u16 FileNo)
     u8  pFileName[12] = "DATA    SR ";
     u16 pCluster[3];
     u32 pDirAddr[1];
-    u32 i, T = 0, End, D, c0, c1, Len, Cd;
-    u8  s, e, Err = 0;
+    u32 i, T = 0, End, D, c0, c1, Len, Cd, Rate;
+    u32 MdCrc, MdLen, Off1, Off2, Crc2, Csz2, Usz2;
+    u8  s, Err = 0;
 
     Make_Filename(FileNo, pFileName);
     if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
 
     for(i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++) T += TransformTime(i);
-    End = T + 1;                                                // last state lasts one sample
-    D = (End + SR_MAX_SMP - 1) / SR_MAX_SMP;                    // decimation factor
+    End  = T + 1;                                               // last state lasts one sample
+    D    = (End + SR_MAX_SMP - 1) / SR_MAX_SMP;                 // decimation factor
+    Rate = (100000000UL + D / 2) / D;
 
     gVk = 0;
     gVl = 0;
@@ -640,13 +681,15 @@ static u8 SrSave(u16 FileNo)
     gSrCsz = gSrUsz = gSrAcc = 0;
     gSrNb = gSrHave = 0;
 
-    Err |= SrStored(0, (const u8 *)"2", 1);
-    sprintf((char *)gSrMd, "[global]\nsigrok version=0.5.2\n\n[device 1]\ncapturefile=logic-1\n"
-            "total probes=4\nsamplerate=%lu\ntotal analog=0\nprobe1=CH1\nprobe2=CH2\n"
-            "probe3=CH3\nprobe4=CH4\nunitsize=1\n", (unsigned long)((100000000UL + D / 2) / D));
-    Err |= SrStored(1, gSrMd, strlen((char *)gSrMd));
+    Err |= SrLocal("version", 0, 0, 0x1AD5BE0D, 1, 1);          // CRC of "2"
+    Err |= SrByte('2');
+    Off1 = gSrOff;
+    SrMd(0, Rate, &MdCrc, &MdLen);
+    Err |= SrLocal("metadata", 0, 0, MdCrc, MdLen, MdLen);
+    Err |= SrMd(1, Rate, &MdCrc, &MdLen);
 
-    Err |= SrLocal(2, 8, 8);                                    // size and CRC follow the data
+    Off2 = gSrOff;
+    Err |= SrLocal("logic-1-1", 8, 8, 0, 0, 0);                 // size and CRC follow the data
     Err |= SrBits(1, 1);                                        // last block
     Err |= SrBits(1, 2);                                        // fixed codes
 
@@ -672,36 +715,18 @@ static u8 SrSave(u16 FileNo)
         Err |= SrByte((u8)gSrAcc);
         gSrCsz++;
     }
-    gSrECrc[2] = ~gSrCrc;
-    gSrECsz[2] = gSrCsz;
-    gSrEUsz[2] = gSrUsz;
+    Crc2 = ~gSrCrc;
+    Csz2 = gSrCsz;
+    Usz2 = gSrUsz;
     Err |= SrLe(0x08074B50, 4);                                 // data descriptor
-    Err |= SrLe(gSrECrc[2], 4);
-    Err |= SrLe(gSrECsz[2], 4);
-    Err |= SrLe(gSrEUsz[2], 4);
+    Err |= SrLe(Crc2, 4);
+    Err |= SrLe(Csz2, 4);
+    Err |= SrLe(Usz2, 4);
 
     Cd = gSrOff;
-    for(e = 0; e < SR_ENT; e++)                                 // central directory
-    {
-        Err |= SrLe(0x02014B50, 4);
-        Err |= SrLe(20, 2);
-        Err |= SrLe(20, 2);
-        Err |= SrLe((e == 2) ? 8 : 0, 2);
-        Err |= SrLe((e == 2) ? 8 : 0, 2);
-        Err |= SrLe(0, 2);
-        Err |= SrLe(0x21, 2);
-        Err |= SrLe(gSrECrc[e], 4);
-        Err |= SrLe(gSrECsz[e], 4);
-        Err |= SrLe(gSrEUsz[e], 4);
-        Err |= SrLe(strlen(SrName[e]), 2);
-        Err |= SrLe(0, 2);
-        Err |= SrLe(0, 2);
-        Err |= SrLe(0, 2);
-        Err |= SrLe(0, 2);
-        Err |= SrLe(0, 4);
-        Err |= SrLe(gSrEOff[e], 4);
-        for(s = 0; SrName[e][s]; s++) Err |= SrByte(SrName[e][s]);
-    }
+    Err |= SrCentral("version", 0, 0x1AD5BE0D, 1, 1, 0);
+    Err |= SrCentral("metadata", 0, MdCrc, MdLen, MdLen, Off1);
+    Err |= SrCentral("logic-1-1", 8, Crc2, Csz2, Usz2, Off2);
     i = gSrOff - Cd;
     Err |= SrLe(0x06054B50, 4);                                 // end of central directory
     Err |= SrLe(0, 2);
