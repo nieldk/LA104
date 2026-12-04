@@ -11,8 +11,8 @@ I'm using IAR 4.6 locally.
 * Hold K3 and use the B wheel to adjust time base
 * Hold K4 and use the B wheel to smart move the selected time menu item
 * Press K4 with no menu entered to cycle which time menu item is selected
-* New protocol decoders: CAN, USB, DMX512 and SWD (see "Decoders")
-* New test outputs: CAN, DMX, USB and SWD (see "Outputs")
+* New protocol decoders: CAN, USB, DMX512 and SWD, next to the original User, SPI, I2C and UART (see "Decoders")
+* New test outputs: CAN, DMX, USB and SWD, next to the original PWM, SPI, I2C and UART (see "Outputs")
 * Trigger presets per decoder (see "Trigger presets")
 * Auto zoom: hold K3 and K4 to fit the capture to the screen, K1 and K2 to fit the decoded frames
 * Save VCD (File menu, SaveVcd) for PulseView and GTKWave, and a sigrok session file (SaveSr) that PulseView opens directly
@@ -33,11 +33,16 @@ Select the decoder in the In menu. With the decoder selected, press K2 to open i
 
 | Decoder | Channels | Settings |
 |---------|----------|----------|
+| User | CH1 to CH4 | None, no decoding |
+| SPI | CH1 = MOSI, CH2 = MISO, CH3 = SCK, CH4 = CS | CS enable, clock polarity, clock phase, bit order, word size (8), format |
+| I2C | CH1 = SDA, CH2 = SCL | R/W bit set 0, format |
+| UART | CH1 | Baud 4800 to 921600, bit order, format. 8 data bits, 1 stop bit, no parity |
 | CAN | CH1 = CAN bus (RX or TX level) | Rate 1000K to 20K, format, invert |
 | USB | CH1 = D+, CH2 = D- | Low or Full speed, format |
 | DMX512 | CH1 | Format |
 | SWD | CH1 = SWCLK, CH2 = SWDIO | Format |
 
+* SPI, I2C and UART are the original decoders. Every decoder has a format setting: ASCII, DEC or HEX.
 * CAN shows ID, DLC and data bytes. A frame with a bad CRC is marked with "!". A frame that starts before the capture begins is dropped.
 * USB shows packets (token, data, handshake). Low speed is 1.5 Mbit/s, full speed is 12 Mbit/s.
 * DMX512 shows the break and each slot (250 kbaud, 8N2).
@@ -51,6 +56,10 @@ Select the output in the Out menu, then press OK while the menu is open, or pres
 
 | Output | Pin | Sends |
 |--------|-----|-------|
+| PWM | P1 = PWM1_CH1, P2 = PWM1_CH2 | Continuous square waves, no OK press needed. Settings (K2): enable, frequency 1 kHz to 1 MHz, duty 10% to 90% per channel. PWM2 has the same settings, its pins are not labelled |
+| SPI | P1 = MOSI, P2 = MISO, P3 = SCK, P4 = CS | 8 bytes "LA104SPI" |
+| I2C | P1 = SDA, P2 = SCL | Two writes: device 0x01, register 0x00, data 0x04, then device 0x10, register 0x22, data 0x33 |
+| UART | P1 = UART_TX | 9 bytes "LA104UART" at 115200 baud, 100 us between bytes |
 | CAN | P1 = CAN_TX | ID 0x123, data "LA104", 500 kbit/s, no ACK |
 | DMX | P1 = DMX_TX | Start code 00, then 01 80 FF |
 | USB | P1 = D+, P2 = D- | Low speed SOF, SETUP, DATA0, ACK |
