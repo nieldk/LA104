@@ -14,7 +14,7 @@ I'm using IAR 4.6 locally.
 * New protocol decoders: CAN, USB, DMX512 and SWD (see "Decoders")
 * New test outputs: CAN, DMX, USB and SWD (see "Outputs")
 * Trigger presets per decoder (see "Trigger presets")
-* Auto zoom: hold K3 and K4 to fit the capture to the screen
+* Auto zoom: hold K3 and K4 to fit the capture to the screen, K1 and K2 to fit the decoded frames
 * Save VCD (File menu, SaveVcd) for PulseView and GTKWave
 * Save decoded frames as CSV (File menu, SaveDec) and AutoSave after each capture (see "Saving")
 * tools/dfuload.py: Python flasher for the DFU disk (port of gabonator's dfuload), see "Flashing"
@@ -74,6 +74,8 @@ Changing the decoder, or one of its settings, sets the trigger. This overwrites 
 ### Auto zoom
 
 After a capture, hold K3 and press K4. The timebase is set to the smallest one that shows the whole capture, and the view jumps to the start. The next capture uses the timebase you had before, unless you changed it by hand.
+
+Hold K1 and press K2 to zoom to the decoded data instead. The timebase is set so the first to the last decoded frame fills the screen, with a small margin. It does nothing when the decoder is User or nothing was decoded.
 
 ### Saving
 

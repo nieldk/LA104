@@ -1571,3 +1571,18 @@ u16 FrCount(void)
 {
     return gFrCnt;
 }
+
+// Start of the first frame and end of the last, in 10 ns from the first record
+u8 FrSpan(u64 *t0, u64 *t1)
+{
+    u16 k, s, s0 = (u16)AnalyzeBuf[14] | ((u16)AnalyzeBuf[15] << 8);
+    u64 t = 0;
+
+    if(gFrCnt == 0) return 0;
+    for(s = TRI_START_NUM; s < s0; s++) t += TransformTime(s + 1);
+    *t0 = t;
+    t = 0;
+    for(k = 0; k < gFrCnt; k++) t += AnalyzeTime[k];
+    *t1 = t;
+    return (t > *t0);
+}

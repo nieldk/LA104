@@ -44,6 +44,7 @@ void DefaultTir(u8 Type);
 u8 KeyQuickAct(void);
 void ShutdownTest(void);
 void ShortcutZoom(void);
+void ShortcutZoomDec(void);
 void ShowAbout(void);
 u8   TransStatusInfo(u16 Num);
 u8   ZC_Scale(void);

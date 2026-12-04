@@ -874,22 +874,18 @@ void ShortcutBMP(void)
 * Description  : K3 and K4 held: fit the capture to the screen
 * Param        : void 
 *******************************************************************************/
-void ShortcutZoom(void)
+// Fit Span (10 ns) starting at Start to the screen
+static void ZoomView(u64 Start, u64 Span)
 {
   u16 tb;
 
-  if ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) != (K3_HOLD | K4_HOLD)) return;
-  while ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) != 0);      // wait for release
-  gKeyActv = 0;
-  if (Item.flag || SubItem.flag || (gTransTimeSum == 0)) return;
-
   for (tb = gItemParamMin[TIMEBASE]; tb < gItemParamMax[TIMEBASE]; tb++)
-    if ((u64)gTB_Scale[tb] * (SHOW_WIDTH / TIME_TO_POINT) >= gTransTimeSum) break;
+    if ((u64)gTB_Scale[tb] * (SHOW_WIDTH / TIME_TO_POINT) >= Span) break;
   if (!AzOn || (gItemParam[TIMEBASE] != AzTb)) AzSaved = gItemParam[TIMEBASE];
   gItemParam[TIMEBASE] = tb;
   AzTb = tb;
   AzOn = 1;
-  gLastX_Time = 0;
+  gLastX_Time = Start;
   gXposiAdd = 0;
   gXposiDec = 0;
   gRunFlag = 1;
@@ -901,6 +897,33 @@ void ShortcutZoom(void)
   ShowMeasureValue();
   ResetPowerOffTime();
   Beep_mS(50);
+}
+
+void ShortcutZoom(void)
+{
+  if ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) != (K3_HOLD | K4_HOLD)) return;
+  while ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) != 0);      // wait for release
+  gKeyActv = 0;
+  if (Item.flag || SubItem.flag || (gTransTimeSum == 0)) return;
+  ZoomView(0, gTransTimeSum);
+}
+
+/*******************************************************************************
+* FunctionName : ShortcutZoomDec
+* Description  : K1 and K2 held: fit the decoded frames to the screen
+* Param        : void 
+*******************************************************************************/
+void ShortcutZoomDec(void)
+{
+  u64 t0, t1, m;
+
+  if ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) != (K1_HOLD | K2_HOLD)) return;
+  while ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) != 0);      // wait for release
+  gKeyActv = 0;
+  if (Item.flag || SubItem.flag || (gTransTimeSum == 0)) return;
+  if ((gItemParam[INTYPE] == IN_USER) || !FrSpan(&t0, &t1)) return;
+  m = (t1 - t0) / 20 + 1;                                 // 5% margin
+  ZoomView((t0 > m) ? (t0 - m) : 0, t1 - t0 + 2 * m);
 }
 
 /*******************************************************************************
