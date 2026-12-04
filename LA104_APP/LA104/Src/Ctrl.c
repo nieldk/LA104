@@ -202,7 +202,11 @@ void Process(void)
   //  while ((SampInfo & FPGA_FULL) == 0);                // Full
   //  while ((SampInfo & FPGA_PRES) == 0);                // Ptrsamp
   
-  Delay_mS(500);                                      // 等待0.5s在读取数据
+  for (i = 0; i < 500; i++)                           // settle, leave early when the memory is full
+  {
+    if (FPGA_ReadWrite(FPGA_INFO, 0, 0) & (FPGA_FULL << 8)) break;
+    Delay_mS(1);
+  }
   
   //  SamplFlag = 1;                                      // 强制采样完成
   if (SamplFlag == 1)
@@ -1289,7 +1293,7 @@ u8 KeyQuickAct(void)
       memcpy(gLCD_Buf, gLCD_Backup, LCD_BUF_WIDTH);
       ShowWaveToLCD();
     }
-    Delay_mS(100);
+    Delay_mS(30);
     ShowTimeMarkValue();
     ShowMeasureValue();
     ResetPowerOffTime();
@@ -1329,7 +1333,7 @@ u8 KeyQuickAct(void)
       memcpy(gLCD_Buf, gLCD_Backup, LCD_BUF_WIDTH);
       ShowWaveToLCD();
     }
-    Delay_mS(100);
+    Delay_mS(30);
     ShowTimeMarkValue();
     ShowMeasureValue();
     ResetPowerOffTime();
