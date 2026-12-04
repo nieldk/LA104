@@ -1018,6 +1018,56 @@ void ShowAbout(void)
   gKeyActv = 0;
 }
 
+/*******************************************************************************
+* FunctionName : ShowSysInfo
+* Description  : Full screen device info from the BIOS and the MCU.
+*                Returns on K3 or K4.
+*******************************************************************************/
+void ShowSysInfo(void)
+{
+  u8  s[32], n[28], i;
+  u32 v;
+  const u8 *id = (const u8 *)0x1FFFF7E8;                 // STM32F10x 96 bit unique ID
+
+  Clr_Scrn(DAR);
+  Set_Color(DAR, YEL);
+  Show_Str6x8(12, 224, PRN, BOLD, (u8 *)"LA104 System Info");
+
+  sprintf((char *)n, "%u", (u16)__Bios(SYSINFO, PRDTNUM));
+  AboutLine(1, "Prod num ", n);
+  AboutStr(s, __Bios(SYSINFO, OEM_NUM));
+  AboutLine(2, "OEM      ", s);
+  AboutStr(s, __Bios(SYSINFO, MANUFAC));
+  AboutLine(3, "Vendor   ", s);
+  AboutLine(4, "License  ", (u8 *)(__Bios(SYSINFO, LICENCE) ? "yes" : "no"));
+  AboutStr(s, __Bios(DISPDEV, STRING));
+  AboutLine(5, "LCD      ", s);
+  AboutStr(s, __Bios(FPGADEV, STRING));
+  AboutLine(6, "FPGA     ", s);
+  AboutStr(s, __Bios(U_DISK, STRING));
+  AboutLine(7, "Disk     ", s);
+  v = (u32)(u16)__Bios(U_DISK, SECTOR) * (u16)__Bios(U_DISK, AMOUNT);
+  sprintf((char *)n, "%lu KB", (unsigned long)(v / 1024));
+  AboutLine(8, "Capacity ", n);
+  sprintf((char *)n, "%u KB", *(volatile const u16 *)0x1FFFF7E0);
+  AboutLine(9, "Flash    ", n);
+  for (i = 0; i < 12; i++)
+  {
+    n[2 * i]     = HexCh[id[i] >> 4];
+    n[2 * i + 1] = HexCh[id[i] & 15];
+  }
+  n[24] = 0;
+  AboutLine(10, "UID      ", n);
+  AboutLine(11, "Ext power", (u8 *)(__Bios(PWRCTRL, VIN_ST) ? "yes" : "no"));
+
+  Set_Color(DAR, GRAY);
+  Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back");
+
+  gKeyActv = 0;
+  while ((*(volatile u16 *)&gKeyActv & (K3_ACTp | K4_ACTp)) == 0);
+  gKeyActv = 0;
+}
+
 #define PG_DEMCR     (*(volatile u32 *)0xE000EDFC)
 #define PG_DWT_CTRL  (*(volatile u32 *)0xE0001000)
 #define PG_CYCCNT    (*(volatile u32 *)0xE0001004)

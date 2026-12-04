@@ -132,6 +132,7 @@ enum
     SAVEPARAM, RSTPARAM,
 };
 #define   ABOUT_ITEM          6   /* Setting menu: About screen */
+#define   SYSINFO_ITEM        7   /* Setting menu: System info screen */
 
 
 extern uc8 gItemMaxNum[], TimeUnitStr[][6], gInputSubParamBackup[][SUB_NUM], gItemIndexNumBackup[];

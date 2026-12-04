@@ -32,6 +32,7 @@ void USB_AnalyzeFrame(void);
 void Show_USB_AnalyzeData(void);
 void ClearFrameMarks(void);
 u16  FrCount(void);
+extern uc8 HexCh[];
 u8   FrSpan(u64 *t0, u64 *t1);
 const char *FrCsvHead(u8 Type);
 u16  FrCsvLine(u8 Type, u16 k, u8 *s);

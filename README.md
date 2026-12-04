@@ -19,6 +19,7 @@ I'm using IAR 4.6 locally.
 * Save decoded frames as CSV (File menu, SaveDec) and AutoSave after each capture (see "Saving")
 * tools/dfuload.py: Python flasher for the DFU disk (port of gabonator's dfuload), see "Flashing"
 * About screen (Setting menu, About) with author, donation link, hardware and build info
+* System info screen (Setting menu, SysInfo) with BIOS, LCD, FPGA, disk and MCU details
 * New startup screen with the build date
 
 
@@ -103,6 +104,10 @@ Power on with the first button held, then copy the .hex file to the DFU drive, o
 ### About
 
 Setting menu, last item (About). Shows author, web, code and donation link, hardware info from the BIOS (product, revision, MCU, DFU version, serial, battery) and the build date. K3 or K4 returns.
+
+### SysInfo
+
+Setting menu, last item (SysInfo). Shows product number, OEM and vendor strings, license state, LCD and FPGA model, USB disk spec and capacity, MCU flash size, the MCU unique ID and external power. A value the BIOS does not provide shows "?". K3 or K4 returns.
 
 ## Notes for use
 
