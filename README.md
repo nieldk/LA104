@@ -56,18 +56,18 @@ Select the output in the Out menu, then press OK while the menu is open, or pres
 | USB | P1 = D+, P2 = D- | Low speed SOF, SETUP, DATA0, ACK |
 | SWD | P1 = SWCLK, P2 = SWDIO | Line reset and IDCODE read |
 
-Loop an output back to a channel to test a decoder, for example CAN P1 to CH1 with the CAN decoder at 500K. Start the capture first, then press OK (K4). The FPGA needs about 10 edges before it can trigger, so the CAN and DMX512 outputs start with a burst of short pulses. For CAN use a timebase of 0.5 uS/div or slower, see "Trigger presets".
+Loop an output back to a channel to test a decoder, for example CAN P1 to CH1 with the CAN decoder at 500K. Start the capture first, then press OK (K4). The FPGA needs about 10 edges before it can trigger, so the CAN and DMX512 outputs start with a burst of short pulses. Choosing CAN or changing its bit rate sets the timebase, see "Trigger presets".
 
 ### Trigger presets
 
-Changing the decoder, or one of its settings, sets the trigger. This overwrites trigger edits made by hand.
+Changing the decoder, or one of its settings, sets the trigger. This overwrites trigger edits made by hand. CAN also sets the timebase.
 
 | Decoder | Trigger |
 |---------|---------|
 | User, I2C, UART, SWD | CH1 falling edge |
 | SPI | CS (CH4) active edge, from the CS polarity setting |
 | USB | CH1 edge that starts a packet: rising at low speed, falling at full speed |
-| CAN | GEQ_W, idle of 10 bit times, then the start of frame |
+| CAN | GEQ_W, idle of 10 bit times, then the start of frame. Also sets the timebase to the coarsest one not above the idle time (20 uS/div at 500K), so the width is exact |
 | DMX512 | GEQ_W, break of 88 us, then the end of the break |
 
 * The width follows the timebase while you do not edit TriWidth by hand. At the fastest timebases the TriWidth limit (55) makes the width shorter than the preset.

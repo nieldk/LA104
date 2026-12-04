@@ -36,6 +36,9 @@ uc16 OUT_ARR[] = {
   56250 - 1, 28125 - 1, 22500 - 1, 11250 - 1, 22500 - 1, 9000 - 1, 18000 - 1, 9000 - 1,
   14400 - 1, 7200 - 1,  3600 - 1,  1440 - 1,  720 - 1,   360 - 1,  144 - 1,   72 - 1 };
 
+static u8  AzOn = 0;                    // auto zoom changed the time base
+static u16 AzTb = 0;                    // time base set by auto zoom
+static u16 AzSaved = 0;                 // time base before auto zoom
 static u8  WTri = 0;                    // width preset active
 static u32 WTime = 0;                   // preset width, 10 ns units
 static u16 WSet = 0;                    // TRIWIDTH last set by the preset
@@ -88,6 +91,7 @@ void DefaultTir(u8 Type)
   u8  en = 0x01;                          // enabled channels, bit0 = CH1
   u8  cond = 0;                           // edge per channel, 1 = rising
   u32 w = 0;                              // idle time before the edge, 10 ns units
+  u16 tb;
 
   if (WTri)                               // leave the width preset
   {
@@ -108,6 +112,10 @@ void DefaultTir(u8 Type)
   case IN_CAN:                            // SOF after 10 idle bits
     cond = gInputSubParam[IN_CAN][IN_CAN_INVERT] ? 0x01 : 0;
     w = 10 * CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]];
+    for (tb = gItemParamMax[TIMEBASE]; tb > gItemParamMin[TIMEBASE]; tb--)   // coarsest base not above the idle time
+      if (gTB_Scale[tb] <= w) break;
+    gItemParam[TIMEBASE] = tb;
+    AzOn = 0;
     break;
   case IN_DMX:                            // end of break
     cond = 0x01;
@@ -151,9 +159,6 @@ static void AutoSave(void)
   ShowBattery();
 }
 
-static u8  AzOn = 0;                    // auto zoom changed the time base
-static u16 AzTb = 0;                    // time base set by auto zoom
-static u16 AzSaved = 0;                 // time base before auto zoom
 
 /*******************************************************************************
 * FunctionName : Process
