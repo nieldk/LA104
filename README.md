@@ -19,6 +19,7 @@ I'm using IAR 4.6 locally.
 * Save decoded frames as CSV (File menu, SaveDec) and AutoSave after each capture (see "Saving")
 * tools/dfuload.py: Python flasher for the DFU disk (port of gabonator's dfuload), see "Flashing"
 * About screen (Setting menu, About) with author, donation link, hardware and build info
+* Save and load setups as files on the USB disk (File menu, SaveSet / LoadSet)
 * System info screen (Setting menu, SysInfo) with BIOS, LCD, FPGA, disk and MCU details
 * New startup screen with the build date
 
@@ -80,7 +81,7 @@ Hold K1 and press K2 to zoom to the decoded data instead. The timebase is set so
 
 ### Saving
 
-File menu: SaveBmp, SaveCsv, SaveVcd, SaveDec, AutoSave. Press OK on a Save item to save to the USB disk. The number is the next file number (up to 255).
+File menu: SaveBmp, SaveCsv, SaveVcd, SaveDec, AutoSave, SaveSet, LoadSet. Press OK on a Save item to save to the USB disk. The number is the next file number (up to 255).
 
 * SaveVcd: one wire per channel with timestamps, opens in PulseView and GTKWave.
 * SaveDec: the decoded frames of the last capture as DEC_nnn.CSV, one row per frame with the start time in ns. Supported for CAN, USB, DMX512, SWD, SPI, I2C and UART. User decoders give "NoD". All decoders store their frames in the same frame list (up to 448 frames per capture). Columns for SPI: Mosi, Miso, Bits (hex, one row per word). I2C: Start, Addr, Rw, Byte, Ack (Addr and Rw only on the first byte). UART: Byte, StopOk (CH1, sampled at bit centres).
@@ -88,6 +89,7 @@ File menu: SaveBmp, SaveCsv, SaveVcd, SaveDec, AutoSave. Press OK on a Save item
   * USB: Pid, Name, Info (SOF frame number, or address.endpoint), Len, Data (first 8 bytes), Ok
   * DMX512: Break (Value = length in us) or Slot (Slot number, Value, FrameErr)
   * SWD: Packet (Port, Dir, Addr, Ack, Data, ParityOk) or Reset
+* SaveSet / LoadSet: the setup (input type, timebase, trigger, measure and output settings, protocol parameters) as SET_nnn.BIN, 512 bytes. SaveSet writes the next free number. LoadSet loads the number shown, set it with the wheel; after a save or at power on it points to the newest file. Menu position, file counters, AutoSave, volume, backlight and power settings are not changed by a load. A file that is not a valid LA104 setup shows "Err". Setting, Save still keeps the current setup in internal flash.
 * AutoSave: Off, VCD, CSV, BMP or DEC. When set, every capture that finishes is saved in that format. The setting is kept with Setting, Save.
 
 ### Web viewer

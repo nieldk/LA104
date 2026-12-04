@@ -582,6 +582,16 @@ u16 Load_File_Num(u8 Tpye)
             Make_Filename(FileNo, pFileName);
         }
         break;
+    case SAVESET:
+        memset(DiskBuf, 0, 4096);
+        memcpy(pFileName, "SET_    BIN", 12);
+        Make_Filename(FileNo, pFileName);
+        while((FileNo < 255) && (OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK))
+        {
+            FileNo++;
+            Make_Filename(FileNo, pFileName);
+        }
+        break;
     case SAVEDEC:
         memset(DiskBuf, 0, 4096);
         memcpy(pFileName, "DEC_    CSV", 12);
@@ -627,6 +637,8 @@ void File_Num(void)
     gItemParam[SAVECSV] =  Load_File_Num(SAVECSV);
     gItemParam[SAVEVCD] =  Load_File_Num(SAVEVCD);
     gItemParam[SAVEDEC] =  Load_File_Num(SAVEDEC);
+    gItemParam[SAVESET] =  Load_File_Num(SAVESET);
+    gItemParam[LOADSET] =  gItemParam[SAVESET] ? gItemParam[SAVESET] - 1 : 0;   // newest set file
 }
 /*******************************************************************************
  * FunctionName : PrintClk
@@ -695,6 +707,82 @@ void DispFileInfo(u8 Info)
     Show_Str6x8(FILE_ICO_X0, FILE_ICO_Y0, PRN, THIN, ((u8 *)&FnNote + 5 * Info));
     Delay_mS(500);
 }
+// Settings block layout, shared by flash and set files
+#define PARAM_WORDS  (6 + 1 + MENU_NUM + IN_TYPE_NUM + OUT_TYPE_NUM + PARAM_NUM + \
+                      (IN_TYPE_NUM + OUT_TYPE_NUM) * SUB_NUM)
+
+static void ParamPack(u16 *ptr)
+{
+    u16 i, k;
+
+    *ptr++ = 'L';                                              // Model: LA104
+    *ptr++ = 'A';
+    *ptr++ = '1';
+    *ptr++ = '0';
+    *ptr++ = '4';
+    *ptr++ = 0x0102;                                           // Version: V1.00
+    *ptr++ = Menu.index;                                       // Current menu option
+    for(i = 0; i < MENU_NUM; i++) *ptr++ = gItemIndexNum[i];             // Current item option
+    for(i = 0; i < IN_TYPE_NUM; i++) *ptr++ = gInSubIndexNum[IN_TYPE][i];   // Current In subitem option
+    for(i = 0; i < OUT_TYPE_NUM; i++) *ptr++ = gOutSubIndexNum[OUT_TYPE][i]; // Current Out subitem option
+    for(i = 0; i < PARAM_NUM; i++) *ptr++ = gItemParam[i];               // All item parameters
+    for(i = 0; i < IN_TYPE_NUM; i++)
+    {
+        for(k = 0; k < SUB_NUM; k++) *ptr++ = gInputSubParam[i][k];      // inputSubitem parameters
+    }
+    for(i = 0; i < OUT_TYPE_NUM; i++)
+    {
+        for(k = 0; k < SUB_NUM; k++) *ptr++ = gOutSubParam[i][k];        // inputSubitem parameters
+    }
+    *ptr++ = 0xaa55;
+}
+
+// Apply a settings block. set=1 (set file): check the end marker first, keep
+// menu position, file counters and device settings (params SAVEBMP and up).
+static u8 ParamUnpack(const u16 *ptr, u8 set)
+{
+    u16 i, j, v;
+
+    if(*ptr++ != 'L') return 0;
+    if(*ptr++ != 'A') return 0;
+    if(*ptr++ != '1') return 0;
+    if(*ptr++ != '0') return 0;
+    if(*ptr++ != '4') return 0;
+    if(*ptr++ != 0x0102) return 0;
+    if(set && (ptr[PARAM_WORDS - 6] != 0xaa55)) return 0;
+    v = *ptr++;
+    if(!set) Menu.index = v;
+    for(i = 0; i < MENU_NUM; i++)
+    {
+        v = *ptr++;
+        if(!set) gItemIndexNum[i] = v;                                   // Current item option
+    }
+    for(i = 0; i < IN_TYPE_NUM; i++)
+    {
+        v = *ptr++;
+        if(!set) gInSubIndexNum[IN_TYPE][i] = v;                         // Current subitem option
+    }
+    for(i = 0; i < OUT_TYPE_NUM; i++)
+    {
+        v = *ptr++;
+        if(!set) gOutSubIndexNum[OUT_TYPE][i] = v;                       // Current subitem option
+    }
+    for(i = 0; i < PARAM_NUM; i++)
+    {
+        v = *ptr++;
+        if(!set || (i < SAVEBMP)) gItemParam[i] = v;                     // All item parameters
+    }
+    for(i = 0; i < IN_TYPE_NUM; i++)
+    {
+        for(j = 0; j < SUB_NUM; j++) gInputSubParam[i][j] = *ptr++;      // inputSubitem parameters
+    }
+    for(i = 0; i < OUT_TYPE_NUM; i++)
+    {
+        for(j = 0; j < SUB_NUM; j++) gOutSubParam[i][j] = *ptr++;        // outputSubitem parameters
+    }
+    return 1;
+}
+
 /*******************************************************************************
  * FunctionName : SaveParameter
  * Description  : Save system parameters to internal Flash
@@ -702,34 +790,14 @@ void DispFileInfo(u8 Info)
 *******************************************************************************/
 u8 SaveParameter(void)
 {
-    u16  i, j, k;
+    u16  i, j;
     u16 *ptr;
 
     FLASH_Unlock();
     j = FLASH_ErasePage(ParamAddress);
     if(j == FLASH_COMPLETE)
     {
-        ptr = (u16 *)&DiskBuf;
-        *ptr++ = 'L';                                              // Model: LA104
-        *ptr++ = 'A';
-        *ptr++ = '1';
-        *ptr++ = '0';
-        *ptr++ = '4';
-        *ptr++ = 0x0102;                                           // Version: V1.00
-        *ptr++ = Menu.index;                                       // Current menu option
-        for(i = 0; i < MENU_NUM; i++) *ptr++ = gItemIndexNum[i];             // Current item option
-        for(i = 0; i < IN_TYPE_NUM; i++) *ptr++ = gInSubIndexNum[IN_TYPE][i];   // Current In subitem option
-        for(i = 0; i < OUT_TYPE_NUM; i++) *ptr++ = gOutSubIndexNum[OUT_TYPE][i]; // Current Out subitem option
-        for(i = 0; i < PARAM_NUM; i++) *ptr++ = gItemParam[i];               // All item parameters
-        for(i = 0; i < IN_TYPE_NUM; i++)
-        {
-            for(k = 0; k < SUB_NUM; k++) *ptr++ = gInputSubParam[i][k];      // inputSubitem parameters
-        }
-        for(i = 0; i < OUT_TYPE_NUM; i++)
-        {
-            for(k = 0; k < SUB_NUM; k++) *ptr++ = gOutSubParam[i][k];        // inputSubitem parameters
-        }
-        *ptr++ = 0xaa55;
+        ParamPack((u16 *)&DiskBuf);
         ptr = (u16 *)&DiskBuf;
         for(i = 0; i < 512; i += 2)                                         
         {
@@ -752,30 +820,60 @@ u8 SaveParameter(void)
 *******************************************************************************/
 u8 ReadParameter(void)
 {
-    u16 i, j;
-    u16 *ptr;
-    ptr = (u16 *)ParamAddress;
-    if(*ptr++ != 'L') return 0;
-    if(*ptr++ != 'A') return 0;
-    if(*ptr++ != '1') return 0;
-    if(*ptr++ != '0') return 0;
-    if(*ptr++ != '4') return 0;
-    if(*ptr++ != 0x0102) return 0;
-    Menu.index = *ptr++;
-    for(i = 0; i < MENU_NUM; i++) gItemIndexNum[i] = *ptr++;             // Current item option
-    for(i = 0; i < IN_TYPE_NUM; i++) gInSubIndexNum[IN_TYPE][i] = *ptr++;   // Current subitem option
-    for(i = 0; i < OUT_TYPE_NUM; i++) gOutSubIndexNum[OUT_TYPE][i] = *ptr++; // Current subitem option
-    for(i = 0; i < PARAM_NUM; i++) gItemParam[i] = *ptr++;               // All item parameters
-    for(i = 0; i < IN_TYPE_NUM; i++)
-    {
-        for(j = 0; j < SUB_NUM; j++) gInputSubParam[i][j] = *ptr++;      // inputSubitem parameters
-    }
-    for(i = 0; i < OUT_TYPE_NUM; i++)
-    {
-        for(j = 0; j < SUB_NUM; j++) gOutSubParam[i][j] = *ptr++;        // outputSubitem parameters
-    }
+    return ParamUnpack((const u16 *)ParamAddress, 0);
+}
 
-    return  1;
+/*******************************************************************************
+ * Save_Set / Load_Set: settings to / from SET_nnn.BIN on the drive
+ * Param : FileNo file number     Return: 0x00 = OK
+*******************************************************************************/
+static u8 SetSave(u16 FileNo)
+{
+    u8  pFileName[12] = "SET_    BIN";
+    u16 pCluster[3];
+    u32 pDirAddr[1];
+
+    Make_Filename(FileNo, pFileName);
+    if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return 6;
+    memset(DiskBuf, 0, 4096);
+    ParamPack((u16 *)&DiskBuf);
+    if(ProgFileSec(DiskBuf, pCluster) != OK) return 7;
+    if(CloseFile(DiskBuf, 512, pCluster, pDirAddr) != OK) return 8;
+    gItemParam[LOADSET] = FileNo;
+    if(gItemParam[SAVESET] < 255) gItemParam[SAVESET]++;
+    return OK;
+}
+
+u8 Save_Set(u16 FileNo)
+{
+    u8 r;
+
+    USB_Connect(DISABLE);
+    r = SetSave(FileNo);
+    USB_Connect(ENABLE);
+    return r;
+}
+
+static u8 SetLoad(u16 FileNo)
+{
+    u8  pFileName[12] = "SET_    BIN";
+    u16 pCluster[3];
+    u32 pDirAddr[1];
+
+    Make_Filename(FileNo, pFileName);
+    if(OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return 2;   // not found
+    if(ReadFileSec(DiskBuf, pCluster) != OK) return 4;
+    return ParamUnpack((const u16 *)&DiskBuf, 1) ? OK : 1;                   // 1 = bad file
+}
+
+u8 Load_Set(u16 FileNo)
+{
+    u8 r;
+
+    USB_Connect(DISABLE);
+    r = SetLoad(FileNo);
+    USB_Connect(ENABLE);
+    return r;
 }
 
 /*******************************************************************************

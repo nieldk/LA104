@@ -159,12 +159,27 @@ void main(void)
             }
             else if(Menu.index == FILE_CTRL)
             {
-              if(gItemIndexNum[FILE_CTRL] <= FILE_DEC)       // AutoSave has no action
+              if(gItemIndexNum[FILE_CTRL] == FILE_SETLOAD)
+              {
+                Clear_File_ICO(SAVE_ICO_X0, SAVE_ICO_Y0);
+                File_ST = Load_Set(gItemParam[LOADSET]);
+                if(File_ST == OK)
+                {
+                  Set_SysParam();
+                  M_Flag = 1;
+                  ShowAllMenu();
+                }
+                DispFileInfo(File_ST);
+                gBatFlag = 1;
+                ShowBattery();
+              }
+              else if((gItemIndexNum[FILE_CTRL] <= FILE_DEC) || (gItemIndexNum[FILE_CTRL] == FILE_SETSAVE))  // AutoSave has no action
               {
                 Clear_File_ICO(SAVE_ICO_X0, SAVE_ICO_Y0);
                 if(gItemIndexNum[FILE_CTRL] == BMP)       File_ST = Save_Bmp(gItemParam[SAVEBMP]);
                 else if(gItemIndexNum[FILE_CTRL] == CSV)  File_ST = Save_Csv(gItemParam[SAVECSV]);
                 else if(gItemIndexNum[FILE_CTRL] == VCD)  File_ST = Save_Vcd(gItemParam[SAVEVCD]);
+                else if(gItemIndexNum[FILE_CTRL] == FILE_SETSAVE) File_ST = Save_Set(gItemParam[SAVESET]);
                 else                                      File_ST = Save_Dec(gItemParam[SAVEDEC]);
                 DispFileInfo(File_ST);
                 gBatFlag = 1;
