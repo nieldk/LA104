@@ -1,6 +1,6 @@
 /**********************(C) COPYRIGHT 2017 e-Design Co.,Ltd.*********************
  * FileName    : Bios.c
- * Description : 底层硬件配置
+ * Description : Low-level hardware configuration
  * Author      : SNAKE 
  * History     :
 *******************************************************************************/
@@ -56,7 +56,7 @@ void FpgaRW(u8 Cmd, u16 n, u8 *pBuf)
 /*******************************************************************************
  * FunctionName : ProgmIO_SPIWr
  * Description  : 
- * Description  : 可编程接口SPI协议输出数据
+ * Description  : Programmable interface SPI protocol output data
  * Param        : u16 n 
  * Param        : u8* pBuf 
 *******************************************************************************/
@@ -70,8 +70,8 @@ void ProgmIO_SPIWr(u16 n, u8 *pBuf)
 }
 /*******************************************************************************
  * FunctionName : ProgmIO_UARTTx
- * Description  : 可编程接口串口协议输出数据
- * Param        : u8 Data  送一个字节数据，波特率115200
+ * Description  : Programmable interface UART protocol output data
+ * Param        : u8 Data  Send one byte, baud rate 115200
 *******************************************************************************/
 void ProgmIO_UARTTx(u8 Data)
 {
@@ -79,10 +79,10 @@ void ProgmIO_UARTTx(u8 Data)
 }
 /*******************************************************************************
  * FunctionName : ProgmIO_I2CWr
- * Description  : 可编程接口I2C协议输出数据
- * Param        : u8 DevID 设备ID
- * Param        : u8 Reg   目标寄存器
- * Param        : u8 Data  数据
+ * Description  : Programmable interface I2C protocol output data
+ * Param        : u8 DevID Device ID
+ * Param        : u8 Reg   Target register
+ * Param        : u8 Data  Data
 *******************************************************************************/
 void ProgmIO_I2CWr(u8 DevID, u8 Reg, u8 Data)
 {
@@ -90,12 +90,12 @@ void ProgmIO_I2CWr(u8 DevID, u8 Reg, u8 Data)
 }
 /*******************************************************************************
  * FunctionName : FPGA_ReadWrite
- * Description  : 读取8位状态和8位数据
+ * Description  : Read 8-bit status and 8-bit data
  * Param        : u8 Num 
  * Param        : u16 Cnt 
  * Param        : u8 Cmd 
  * Param        : u16 Data 
- * Return       : u16 返回的第一个字节在高8位
+ * Return       : u16 The first returned byte is in the high 8 bits
 *******************************************************************************/
 u16 FPGA_ReadWrite(u8 Cmd, u16 Cnt, u16 Data)
 {
@@ -159,7 +159,7 @@ u32 FPGA_RW_4Byte(u8 Cmd, u16 Cnt, u32 Data)
 }
 /*******************************************************************************
  * FunctionName : FPGA_Read
- * Description  : 读取16位数据
+ * Description  : Read 16-bit data
  * Param        : u8 Num 
  * Param        : u16 Cnt 
  * Param        : u8 Cmd 
@@ -183,7 +183,7 @@ u16 FPGA_Read(u8 Cmd, u16 Cnt, u16 Data)
 }
 /*******************************************************************************
  * FunctionName : Delay_uS
- * Description  : 在 73M Hz时 100uS~1000uS 的 Delay_uS 定时误差 < 1%
+ * Description  : At 73 MHz, the Delay_uS error for 100 uS to 1000 uS is < 1%
  * Param        : vu32 uS 
 *******************************************************************************/
 void Delay_uS(vu32 uS)
@@ -194,7 +194,7 @@ void Delay_uS(vu32 uS)
 }
 /*******************************************************************************
  * FunctionName : Delay_mS
- * Description  : 在72M Hz时 10mS~100mS 的 Delay_mS 定时误差约为 +0.4%
+ * Description  : At 72 MHz, the Delay_mS error for 10 mS to 100 mS is about +0.4%
  * Param        : u32 mS 
  * Return       : u8   
 *******************************************************************************/
@@ -206,7 +206,7 @@ void Delay_mS(vu32 mS)
 }
 /*******************************************************************************
  * FunctionName : DiskConfig
- * Description  : 磁盘设置
+ * Description  : Disk setup
  * Param        : void 
 *******************************************************************************/
 void NVIC_Conifg(void)
@@ -223,7 +223,7 @@ void NVIC_Conifg(void)
 }
 /*******************************************************************************
  * FunctionName : DiskConfig
- * Description  : U盘初始化
+ * Description  : UDisk init
  * Param        : void 
 *******************************************************************************/
 void DiskConfig(void)
@@ -234,7 +234,7 @@ void DiskConfig(void)
 }
 /*******************************************************************************
  * FunctionName : ExtFlash_CS_LOW
- * Description  : U盘SPI选片控制
+ * Description  : UDisk SPI chip select control
  * Param        : void 
 *******************************************************************************/
 void ExtFlash_CS_LOW(void)
@@ -244,7 +244,7 @@ void ExtFlash_CS_LOW(void)
 }
 /*******************************************************************************
  * FunctionName : ExtFlash_CS_HIGH
- * Description  : U盘SPI选片控制
+ * Description  : UDisk SPI chip select control
  * Param        : void 
 *******************************************************************************/
 void ExtFlash_CS_HIGH(void)

@@ -1,6 +1,6 @@
 /**********************(C) COPYRIGHT 2017 e-Design Co.,Ltd.*********************
  * FileName    : Menu.c
- * Description : LCD左下角左边(0,0)
+ * Description : LCDBottom-left, left edge (0,0)
  * Author      : SNAKE 
  * History     :
 *******************************************************************************/
@@ -60,11 +60,11 @@ uc8 OUT_DMX_Str[][14] = { "P1: DMX_TX   ", "P2:          ", "P3:          ", "P4
 uc8 OUT_USB_Str[][14] = { "P1: USB_D+   ", "P2: USB_D-   ", "P3:          ", "P4:          ", };
 uc8 OUT_SWD_Str[][14] = { "P1: SWCLK    ", "P2: SWDIO    ", "P3:          ", "P4:          ", };
 //==============+======+======+======+======+======+======+======+======+======+
-//  电池状态    | 报警 | 全空 | 半空 | 半满 | 全满 | 充电 | 充满 |             |
+//  Battery state    | alarm | empty | low | half | full | charging | charged |             |
 //--------------+------+------+------+------+------+------+------+------+------+
-uc8  BT_S[][5] = { ";<=", ";<=", ";&@", ";*@", ">`@", "\"#$", "\"#$" }; // 符号串 |
-uc16 V_BT[] = {  3250,  3300,  3400,  3700,  3900,  4200,  4200 };  // 电压值 | /* Voltage thresholds for battery levels */
-uc16 BT_C[] = {  RED,   YEL,   WHT,   WHT,   WHT,   CYN_,  CYN_ /*GRN*/ };  // 颜色   |
+uc8  BT_S[][5] = { ";<=", ";<=", ";&@", ";*@", ">`@", "\"#$", "\"#$" }; // Symbols |
+uc16 V_BT[] = {  3250,  3300,  3400,  3700,  3900,  4200,  4200 };  // Voltage | /* Voltage thresholds for battery levels */
+uc16 BT_C[] = {  RED,   YEL,   WHT,   WHT,   WHT,   CYN_,  CYN_ /*GRN*/ };  // Color   |
 //==============+======+======+======+======+======+======+======+======+======+
 uc8  TimeBaseStr[][8] =
 {
@@ -129,7 +129,7 @@ uc8  PercentStr[][10] =
     " 50%     ", " 60%     ", " 70%     ", " 80%     ", " 90%     ", " 100%    "
 };
 uc8  InputStr[][13] = {
-//  宽度占10个字符
+//  Width takes 10 characters
     "Input:    ",
 };
 uc8  User_SetStr[][16] = {
@@ -188,7 +188,7 @@ uc8  SettingStr[][13] = {
 
 //The number of items (sub menus / lines) in each menu -1 (max value)
 uc8 gItemMaxNum[MENU_NUM] = {
-//  实际总数为n+1
+//  Actual total is n+1
     0, 5 - 2, 4, 1, 0, 4, 6,
 };
 
@@ -370,15 +370,15 @@ uc16  gItemParamStep[] = {
 
 /*******************************************************************************
  * FunctionName : ShowAllMenu
- * Description  : 显示全部菜单
+ * Description  : Show the whole menu
  * Param        : void 
 *******************************************************************************/
 void ShowAllMenu(void)
 {
-//  顶栏和底栏的背景条
-    DrawRectangle(0, 220, 320, 20, DAR);  //顶栏
-    DrawRectangle(0,   1, 320,  3, DAR);  //底栏
-    DrawRectangle(0,  56,  38, 13, GRAY); //左栏时间单位
+//  Background bar of the top and bottom bars
+    DrawRectangle(0, 220, 320, 20, DAR);  //Top bar
+    DrawRectangle(0,   1, 320,  3, DAR);  //Bottom bar
+    DrawRectangle(0,  56,  38, 13, GRAY); //Left bar time unit
 
     ShowSmplStatus(STOP);
     ShowBattery();
@@ -395,7 +395,7 @@ void ShowAllMenu(void)
 
 /*******************************************************************************
  * FunctionName : ShowSmplStatus
- * Description  : 显示运行状态
+ * Description  : Show the run state
  * Param        : void 
 *******************************************************************************/
 void ShowSmplStatus(u8 Status)
@@ -408,19 +408,19 @@ void ShowSmplStatus(u8 Status)
     if(Status == 0)
     {
         Set_Color(GRAY, WHT);
-        Show_Str6x8(TitlePosi[0] + 6, TITLE_Y + 2,  SYMB, BOLD, "|");   //暂停
+        Show_Str6x8(TitlePosi[0] + 6, TITLE_Y + 2,  SYMB, BOLD, "|");   //Pause
     }
     else
     {
         Set_Color(GRAY, GRN);
-        Show_Str6x8(TitlePosi[0] + 6, TITLE_Y + 2,  SYMB, BOLD, "{");   //播放
+        Show_Str6x8(TitlePosi[0] + 6, TITLE_Y + 2,  SYMB, BOLD, "{");   //Play
     }
     DrawRectangle(TitlePosi[0] + 12, TITLE_Y, 5, 14, GRAY);             //2 * 6
 }
 
 /*******************************************************************************
  * FunctionName : ShowBattery
- * Description  : 显示电池状态
+ * Description  : Show the battery state
  * Param        : void 
 *******************************************************************************/
 void ShowBattery(void)
@@ -460,7 +460,7 @@ void ShowBattery(void)
 
 /*******************************************************************************
  * FunctionName : ShowTopTitle
- * Description  : 显示标题菜单栏目
+ * Description  : Show the title menu items
  * Param        : void 
 *******************************************************************************/
 void ShowTopTitle(void)
@@ -549,7 +549,7 @@ void ShowTopTitle(void)
 
 /*******************************************************************************
  * FunctionName : ShowLeftTitle
- * Description  : 显示左标题栏目
+ * Description  : Show the left title items
  * Param        : void 
 *******************************************************************************/
 void ShowLeftTitle(void)
@@ -557,7 +557,7 @@ void ShowLeftTitle(void)
     u8  i = 0;
     u8  Str[10];
 
-//  项目栏框
+//  Item bar frame
     for(i = 0; i < 6; i++)
     {
         DrawRectangle(0, MENU_Y + 25 * (5 - i), 38, 24, GRAY);
@@ -565,7 +565,7 @@ void ShowLeftTitle(void)
         Disp_Str7x9(0, MENU_Y + 25 * (5 - i) + 13, BLK, LeftTitleCol[i], PRN, THIN, Str);
     }
 
-//  项目栏名称
+//  Item bar name
     for(i = 0; i < 4; i++)
     {
         Set_Color(GRAY, WHT);
@@ -581,7 +581,7 @@ void ShowLeftTitle(void)
 
 /*******************************************************************************
  * FunctionName : DrawTriggerIco
- * Description  : 画触发条件图标
+ * Description  : Draw the trigger condition icon
 *******************************************************************************/
 void DrawTriggerIco(void)
 {
@@ -589,54 +589,54 @@ void DrawTriggerIco(void)
     for(i = 0; i < 4; i++)
     {
         Set_Color(GRAY, BLK);
-        if(((gItemParam[TRIMASK] >> 8) >> i) & 0x01) //触发被屏蔽
+        if(((gItemParam[TRIMASK] >> 8) >> i) & 0x01) //Trigger is masked
         {
-//          Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "MN");   //屏蔽符号
-            Show_Str6x8(3 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "\\MN"); //屏蔽符号 \转义字符
+//          Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "MN");   //Mask symbol
+            Show_Str6x8(3 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "\\MN"); //Mask symbol \ escape character
         }
         else
         {
             switch(gItemParam[TRITYPE])
             {
             case  TRI_Any:
-                Show_Str6x8(3 * 6, MENU_Y + 25 * (5 - i) + 13,   PRN,  BOLD, "Any");     //任意边沿
+                Show_Str6x8(3 * 6, MENU_Y + 25 * (5 - i) + 13,   PRN,  BOLD, "Any");     //Any edge
                 break;
             case  TRI_DiNE:
             case  TRI_DiEQ:
-                Show_Str6x8(3 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, (u8 *)((gItemParam[TRITYPE] > TRI_DiNE) ? "}" : "~")); //上升沿
+                Show_Str6x8(3 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, (u8 *)((gItemParam[TRITYPE] > TRI_DiNE) ? "}" : "~")); //Rising edge
                 if(((gItemParam[TRICOND] >> 8) >> i) & 0x01)
                 {
-                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "IJ"); //上升沿
+                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "IJ"); //Rising edge
                 }
                 else
                 {
-                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "KL"); //下降沿
+                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "KL"); //Falling edge
                 }
                 break;
             case  TRI_DfLE:
             case  TRI_DtLE:
 
-                Show_Str6x8(3 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, (u8 *)((gItemParam[TRITYPE] > TRI_DfLE) ? "}" : "~")); //上升沿
+                Show_Str6x8(3 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, (u8 *)((gItemParam[TRITYPE] > TRI_DfLE) ? "}" : "~")); //Rising edge
                 if(((gItemParam[TRICOND] >> 8) >> i) & 0x01)
                 {
-                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "AB"); //上升沿
+                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "AB"); //Rising edge
                 }
                 else
                 {
-                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "CD"); //下降沿
+                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "CD"); //Falling edge
                 }
                 break;
             case  TRI_DfGT:
             case  TRI_DtGT:
 
-                Show_Str6x8(3 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, (u8 *)((gItemParam[TRITYPE] > TRI_DfGT) ? "}" : "~")); //上升沿
+                Show_Str6x8(3 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, (u8 *)((gItemParam[TRITYPE] > TRI_DfGT) ? "}" : "~")); //Rising edge
                 if(((gItemParam[TRICOND] >> 8) >> i) & 0x01)
                 {
-                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "EF"); //上升沿
+                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "EF"); //Rising edge
                 }
                 else
                 {
-                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "GH"); //下降沿
+                    Show_Str6x8(4 * 6, MENU_Y + 25 * (5 - i) + 13,   SYMB,  BOLD, "GH"); //Falling edge
                 }
                 break;
             }
@@ -645,8 +645,8 @@ void DrawTriggerIco(void)
 }
 /*******************************************************************************
  * FunctionName : ShowPopItem
- * Description  : 显示子菜单窗口
- * Param        : u8 MenuIndex 带参：当前菜单编号
+ * Description  : Show the submenu window
+ * Param        : u8 MenuIndex With parameter: current menu number
 *******************************************************************************/
 void ShowPopItem(u8 MenuIndex)
 {
@@ -659,16 +659,16 @@ void ShowPopItem(u8 MenuIndex)
     case TIME_SET:
         if(Menu.flag == 1)
         {
-            memcpy(gLCD_Buf, gLCD_Backup, LCD_BUF_WIDTH);        // 设置原生屏幕波形数据
+            memcpy(gLCD_Buf, gLCD_Backup, LCD_BUF_WIDTH);        // Set the raw screen waveform data
             FPGA_LCD_RW(WFRM_SAVE, XWDTH, gLCD_Buf);
 
-            FPGA_ReadWrite(T0_POSN, 2, 300);                     // 参数大于280即是消隐
+            FPGA_ReadWrite(T0_POSN, 2, 300);                     // A parameter above 280 means blanking
             FPGA_ReadWrite(T1_POSN, 2, 300);
             FPGA_ReadWrite(T2_POSN, 2, 300);
             FPGA_ReadWrite(ZC_POSN, 2, 300);
             Set_Block(X0, Y0, XWDTH + X0 - 1, YHIGH + Y0 - 1);
-            __Bios(DISPDEV, FPGA_MOD);                           // 切换为 FPGA 控制显示
-            FPGA_ReadWrite(WFRM_DRAW, 0, 0);                     // 刷新波形显示图像
+            __Bios(DISPDEV, FPGA_MOD);                           // Switch to FPGA-controlled display
+            FPGA_ReadWrite(WFRM_DRAW, 0, 0);                     // Refresh the waveform image
 
             Delay_mS(10);
 
@@ -701,7 +701,7 @@ void ShowPopItem(u8 MenuIndex)
 
 /*******************************************************************************
  * FunctionName : ShowPopWindow
- * Description  : 显示子菜单窗口
+ * Description  : Show the submenu window
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u16 Width 
@@ -718,9 +718,9 @@ void ShowPopWindow(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol
 
     memset(Str, 0, 90);
     memset(TempStr, 0, 10);
-    y0 = y0 - Height - 4;    // 4为顶栏高度
+    y0 = y0 - Height - 4;    // 44 is the top bar height
 
-//  显示窗口边框
+//  Show the window border
     if(Menu.flag)
     {
         DrawRectangle(x0 + 1, y0 + 1, Width - 2, Height - 2, BlkCol);
@@ -742,7 +742,7 @@ void ShowPopWindow(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol
 //      Menu.flag = 0;
     }
 
-//  显示内容
+//  Show the content
     switch(MenuIndex)
     {
     case IN_TYPE:
@@ -763,7 +763,7 @@ void ShowPopWindow(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol
         break;
     case TIME_SET:
 
-//      if (ItemIndexTmp != gItemIndexNum[Menu.index])   //修复时标在子菜单显示区外然后直接改变值显示错误问题
+//      if (ItemIndexTmp != gItemIndexNum[Menu.index])   //Fix wrong display when the time marker is outside the submenu area and the value is then changed directly
         {
             ItemIndexTmp = gItemIndexNum[Menu.index];
 //          if(gItemIndexNum[Menu.index] != 0) memcpy(CurBuf, &TimeCurBuf[gItemIndexNum[Menu.index] - 1], YHIGH * 2);
@@ -779,10 +779,10 @@ void ShowPopWindow(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol
         case TB_T0:
             if(gT0Posi != gItemParam[T0POSI])
             {
-                RW_Row_Color(gT0Posi + X0, Y0, YHIGH, CurBuf, WR);                  //写上一列数据
-                RW_Row_Color(gItemParam[T0POSI] + X0, Y0, YHIGH, CurBuf, RD);       //读当前列数据
+                RW_Row_Color(gT0Posi + X0, Y0, YHIGH, CurBuf, WR);                  //Write the previous column data
+                RW_Row_Color(gItemParam[T0POSI] + X0, Y0, YHIGH, CurBuf, RD);       //Read the current column data
                 memcpy(&TimeCurBuf[BUF_T0], CurBuf, YHIGH * 2);
-//              BackupPreCursorPosition(gItemIndexNum[Menu.index] - 1); //选项是从0开始，T0为第一选项
+//              BackupPreCursorPosition(gItemIndexNum[Menu.index] - 1); //Options count from 0, T0 is the first option
                 BackupPreCursorPosition(gItemIndexNum[Menu.index]);
                 ClrCursor(gT0Posi + X0, Y0, BLK);
                 DrawDottedLine(gItemParam[T1POSI] + X0, Y0, 1, YHIGH, CursorCol[BUF_T1]);
@@ -886,8 +886,8 @@ void ShowPopWindow(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol
         memcpy(&Str[LEN * 1], "  ", 2);
         for(i = 0; i < 4; i++)
         {
-            if((gItemParam[TRICOND] >> (i + 8)) & 0x01) memcpy(&Str[LEN * 1 + 2 + i], "{", 1); // 上升沿
-            else                           memcpy(&Str[LEN * 1 + 2 + i], "}", 1); // 下降沿
+            if((gItemParam[TRICOND] >> (i + 8)) & 0x01) memcpy(&Str[LEN * 1 + 2 + i], "{", 1); // Rising edge
+            else                           memcpy(&Str[LEN * 1 + 2 + i], "}", 1); // Falling edge
         }
         memcpy(&Str[LEN * 1 + 6], " ", 1);
         memcpy(&Str[LEN * 2], "  ", 2);
@@ -913,22 +913,22 @@ void ShowPopWindow(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol
 
         if(gItemIndexNum[TRIGGER] == 1) //TriCond
         {
-            DrawCursor(171 + 6 * gTriMask_X, MASK_CUR_H, DAR);      //清除位选图标
-            DrawCursor(171 + 6 * gTriCond_X, COND_CUR_H, DAR);      //清除位选图标
+            DrawCursor(171 + 6 * gTriMask_X, MASK_CUR_H, DAR);      //Clear the bit-select icon
+            DrawCursor(171 + 6 * gTriCond_X, COND_CUR_H, DAR);      //Clear the bit-select icon
             gTriCond_X = (u8)gItemParam[TRICOND];
-            DrawCursor(171 + 6 * gTriCond_X, COND_CUR_H, (u16)CondMaskCol[(u8)gTriCond_X]);     //画位选图标
+            DrawCursor(171 + 6 * gTriCond_X, COND_CUR_H, (u16)CondMaskCol[(u8)gTriCond_X]);     //Draw the bit-select icon
         }
         else if(gItemIndexNum[TRIGGER] == 2) //TriMask
         {
-            DrawCursor(171 + 6 * gTriCond_X, COND_CUR_H, DAR);      //清除位选图标
-            DrawCursor(171 + 6 * gTriMask_X, MASK_CUR_H, DAR);      //清除位选图标
+            DrawCursor(171 + 6 * gTriCond_X, COND_CUR_H, DAR);      //Clear the bit-select icon
+            DrawCursor(171 + 6 * gTriMask_X, MASK_CUR_H, DAR);      //Clear the bit-select icon
             gTriMask_X = (u8)gItemParam[TRIMASK];
-            DrawCursor(171 + 6 * gTriMask_X, MASK_CUR_H, (u16)CondMaskCol[(u8)gTriMask_X]);     //画位选图标
+            DrawCursor(171 + 6 * gTriMask_X, MASK_CUR_H, (u16)CondMaskCol[(u8)gTriMask_X]);     //Draw the bit-select icon
         }
         else
         {
-            DrawCursor(171 + 6 * gTriCond_X, COND_CUR_H, DAR);      //清除位选图标
-            DrawCursor(171 + 6 * gTriMask_X, MASK_CUR_H, DAR);      //清除位选图标
+            DrawCursor(171 + 6 * gTriCond_X, COND_CUR_H, DAR);      //Clear the bit-select icon
+            DrawCursor(171 + 6 * gTriMask_X, MASK_CUR_H, DAR);      //Clear the bit-select icon
         }
 
         DrawTriggerIco();
@@ -1125,7 +1125,7 @@ void ShowSubItem(u8 NowMenu, u8 NowItme)
         }
         break;
     case TIME_SET:
-        switch(NowItme + 10 * TIME_SET) // 每一列Item累加10
+        switch(NowItme + 10 * TIME_SET) // Item increases by 10 per column
         {
         case TIMEBASE:
             break;
@@ -1187,7 +1187,7 @@ void ShowSubItem(u8 NowMenu, u8 NowItme)
 *******************************************************************************/
 void ShowSubPop(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol, u8 *CharStr, u8 *ParamStr, u8 ParamStrWidth)
 {
-    y0 = y0 - Height - 4; // 4为顶栏高度
+    y0 = y0 - Height - 4; // 44 is the top bar height
 
     if(Item.flag)
     {
@@ -1217,15 +1217,15 @@ void ShowSubPop(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol, u
 }
 /*******************************************************************************
  * FunctionName : ShowSubPopStr
- * Description  : 显示子项目选项
+ * Description  : Show the subitem options
  * Param        : u16 x0 
  * Param        : u16 y0 
- * Param        : u8  ItemNum    子项目数
- * Param        : u8  ItemIndex  当前项目
- * Param        : u8* CharStr    项目字符
- * Param        : u8* ParamStr   项目参数
- * Param        : u8  CharLen    字符长度
- * Param        : u8  ParamLen   参数长度
+ * Param        : u8  ItemNum    Number of subitems
+ * Param        : u8  ItemIndex  Current item
+ * Param        : u8* CharStr    Item characters
+ * Param        : u8* ParamStr   Item parameters
+ * Param        : u8  CharLen    Character length
+ * Param        : u8  ParamLen   Parameter length
  * Param        : u8  StrStarNum 
  * Param        : u8  StrWidth   
 *******************************************************************************/
@@ -1239,7 +1239,7 @@ void ShowSubPopStr(u16 x0, u16 y0, u8 ItemNum, u8 ItemIndex, u8 *CharStr, u8 *Pa
         if(ItemNum == 0)
         {
             x = x0 + 6;
-            y = y0 + 5 + 14 * 1;       // 单个子菜单时置顶
+            y = y0 + 5 + 14 * 1;       // With a single submenu, put it at the top
         }
         else
         {
@@ -1301,13 +1301,13 @@ void ShowSubPopStr(u16 x0, u16 y0, u8 ItemNum, u8 ItemIndex, u8 *CharStr, u8 *Pa
             Show_Str6x8(x + 6, y, PRN, BOLD, ">");
         }
 
-        CharStr  += CharLen;    //  SettingStr长度为13
+        CharStr  += CharLen;    //  SettingStrLength is 13
         ParamStr += ParamLen;   //  LEN = 9
     }
 }
 /*******************************************************************************
  * FunctionName : ShowOutSubPopStr
- * Description  : 显示可编程输出口子项目选项
+ * Description  : Show the programmable output port subitem options
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u8 ItemNum 
@@ -1329,7 +1329,7 @@ void ShowOutSubPopStr(u16 x0, u16 y0, u8 ItemNum, u8 ItemIndex, u8 *CharStr, u8 
         if(ItemNum == 0)
         {
             x = x0 + 6;
-            y = y0 + 5 + 14 * 1;       // 单个子菜单时置顶
+            y = y0 + 5 + 14 * 1;       // With a single submenu, put it at the top
         }
         else
         {
@@ -1379,20 +1379,20 @@ void ShowOutSubPopStr(u16 x0, u16 y0, u8 ItemNum, u8 ItemIndex, u8 *CharStr, u8 
             Show_Str6x8(x + 6, y, PRN, BOLD, ">");
         }
 
-        CharStr  += CharLen;    //  SettingStr长度为13
+        CharStr  += CharLen;    //  SettingStrLength is 13
         ParamStr += ParamLen;   //  LEN = 9
     }
 }
 /*******************************************************************************
  * FunctionName : ShowPopStr
- * Description  : 10个名称字符(包括冒号)+1个标志字符+7个参数单位字符+1个标志字符
+ * Description  : 10 name characters (including colon)+1 flag character+7 parameter unit characters+1 flag character
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u8  ItemNum 
  * Param        : u8  ItemIndex 
  * Param        : u8* CharStr 
  * Param        : u8* ParamStr 
- * Param        : u8  StrStarNum   参数在第11个开始
+ * Param        : u8  StrStarNum   Parameters start at the 11th character
 *******************************************************************************/
 void ShowPopStr(u16 x0, u16 y0, u8 ItemNum, u8 ItemIndex, u8 *CharStr, u8 *ParamStr, u8 StrStarNum, u8 StrWidth)
 {
@@ -1406,12 +1406,12 @@ void ShowPopStr(u16 x0, u16 y0, u8 ItemNum, u8 ItemIndex, u8 *CharStr, u8 *Param
             if(Menu.index == OUT_TYPE)
             {
                 x = x0 + 6;
-                y = y0 + 5 + 14 * 4;       // 单个子菜单时置顶
+                y = y0 + 5 + 14 * 4;       // With a single submenu, put it at the top
             }
             else
             {
                 x = x0 + 6;
-                y = y0 + 5 + 14 * 1;       // 单个子菜单时置顶
+                y = y0 + 5 + 14 * 1;       // With a single submenu, put it at the top
             }
         }
         else
@@ -1474,7 +1474,7 @@ void ShowPopStr(u16 x0, u16 y0, u8 ItemNum, u8 ItemIndex, u8 *CharStr, u8 *Param
             Show_Str6x8(x + 6, y, PRN, BOLD, ">");
         }
 
-        CharStr  += 13;  //  SettingStr长度为13
+        CharStr  += 13;  //  SettingStrLength is 13
         ParamStr += 9;   //  LEN = 9
     }
 }
@@ -1494,7 +1494,7 @@ u8 DrawDottedLine(u16 x0, u16 y0, u16 Width, u16 Height, u16 Col)
     u16 x, y, i, j;
     x = x0;
     y = y0;
-//  判断边界是否溢出
+//  Check whether the boundary overflows
     if((x0 + Width) > 320 || (y0 + Height) > 240)
     {
         return 0;
@@ -1536,7 +1536,7 @@ u8 DrawDottedLine(u16 x0, u16 y0, u16 Width, u16 Height, u16 Col)
 
 /*******************************************************************************
  * FunctionName : ClrCursor
- * Description  : 清除游标
+ * Description  : Clear the cursor
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u16 Col 
@@ -1563,7 +1563,7 @@ void ClrCursor(u16 x0, u16 y0, u16 Col)
 
 /*******************************************************************************
  * FunctionName : Draw_ScaleRule
- * Description  : 画标尺刻度
+ * Description  : Draw the scale ticks
 *******************************************************************************/
 void Draw_ScaleRule(void)
 {
@@ -1575,7 +1575,7 @@ void Draw_ScaleRule(void)
         {
             Set_Posi(i + 40, 66); Set_Pixel(WHT); Set_Pixel(WHT); Set_Pixel(WHT); Set_Pixel(WHT); Set_Pixel(WHT);
         }
-        else if((i % 25) == 0) // 40的偏移量
+        else if((i % 25) == 0) // 40 offset
         {
             Set_Posi(i + 40, 66); Set_Pixel(WHT); Set_Pixel(WHT); Set_Pixel(WHT);
         }
@@ -1588,7 +1588,7 @@ void Draw_ScaleRule(void)
 
 /*******************************************************************************
  * FunctionName : DrawCursor
- * Description  : 画三角型游标
+ * Description  : Draw the triangle cursor
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u16 Col 
@@ -1611,20 +1611,20 @@ void DrawCursor(u16 x0, u16 y0, u16 Col)
 
 /*******************************************************************************
  * FunctionName : DrawRectangle
- * Description  : 画矩形实心
+ * Description  : Draw a filled rectangle
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u16 Width  
  * Param        : u16 Height 
  * Param        : u16 Col 
- * Return       : u8  0；边界溢出，1：成功 
+ * Return       : u8  0: boundary overflow, 1: success 
 *******************************************************************************/
 u8 DrawRectangle(u16 x0, u16 y0, u16 Width, u16 Height, u16 Col)
 {
     u16 x, y, i, j;
     x = x0;
     y = y0;
-//  判断边界是否溢出
+//  Check whether the boundary overflows
     if((x0 + Width) > 320 || (y0 + Height) > 240)
     {
         return 0;
@@ -1639,7 +1639,7 @@ u8 DrawRectangle(u16 x0, u16 y0, u16 Width, u16 Height, u16 Col)
 
 /*******************************************************************************
  * FunctionName : DrawRecLine
- * Description  : 画矩形边框 空心
+ * Description  : Draw a rectangle border (hollow)
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u16 Width 
@@ -1652,7 +1652,7 @@ u8 DrawRecLine(u16 x0, u16 y0, u16 Width, u16 Height, u16 Col)
     u16 x, y, i;
     x = x0;
     y = y0;
-//  判断边界是否溢出
+//  Check whether the boundary overflows
     if((x0 + Width) > (LCD_ROW - 1) || (y0 + Height) > (LCD_COL - 1))
     {
         return 0;
@@ -1678,7 +1678,7 @@ u8 DrawRecLine(u16 x0, u16 y0, u16 Width, u16 Height, u16 Col)
 
 /*******************************************************************************
  * FunctionName : DrawTriangle
- * Description  : 画直角三角形  Width = Height/2
+ * Description  : Draw a right triangle  Width = Height/2
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u16 Height 
@@ -1713,7 +1713,7 @@ void DrawTriangle(u16 x0, u16 y0, u16 Height, u16 Col, u8 Direction)
 
 /*******************************************************************************
  * FunctionName : DrawTriangle
- * Description  : 画直角三角形
+ * Description  : Draw a right triangle
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u16 Height 
@@ -1753,11 +1753,11 @@ void DrawTriCol(u16 x0, u16 y0, u16 Height, u16 Col, u16 TriCol, u8 Direction)
 
 /*******************************************************************************
  * FunctionName : ShowScaleRuleTime
- * Description  : 水平窗口移动后时间标尺单位更新
+ * Description  : Update the time ruler unit after the horizontal window moves
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u16 Length 
- * Param        : u8  Multiple 倍数
+ * Param        : u8  Multiple multiplier
 *******************************************************************************/
 void ShowScaleRuleTime(u16 x0, u16 y0, u16 Length, u8 Multiple)
 {
@@ -1771,13 +1771,13 @@ void ShowScaleRuleTime(u16 x0, u16 y0, u16 Length, u8 Multiple)
 
     x = x0;
     y = y0;
-    Multiple = Multiple + 1;                       // 从5开始，实际+1
+    Multiple = Multiple + 1;                       // starts at 5, actual +1
 
-//  偏移的时间
+//  Offset time
     if(StartTime > 0)
     {
 
-        //  分段步进处理
+        //  Step processing in segments
         switch(Multiple % 3)
         {
         case 0:
@@ -1841,7 +1841,7 @@ void DrawScaleRule(u16 x0, u16 y0, u16 Length, u8 Multiple)
     x = x0;
     y = y0;
 
-//  分段步进处理
+//  Step processing in segments
     switch(Multiple % 3)
     {
     case 0:
@@ -1884,7 +1884,7 @@ void DrawScaleRule(u16 x0, u16 y0, u16 Length, u8 Multiple)
 }
 /*******************************************************************************
  * FunctionName : ShowWindowPrecent
- * Description  : 在状态条中显示当前显示窗口占总记录比例
+ * Description  : Show the current display window as a share of the total records in the status bar
  * Param        : void 
 *******************************************************************************/
 void ShowWindowPrecent(void)
@@ -1915,7 +1915,7 @@ void ShowWindowPrecent(void)
 
 /*******************************************************************************
  * FunctionName : ShowTimeBaseStr
- * Description  : 显示时基单位，最小单元格单位
+ * Description  : Show the timebase unit, the smallest cell unit
  * Param        : void 
 *******************************************************************************/
 void ShowTimeBaseStr(void)
@@ -1929,7 +1929,7 @@ void ShowTimeBaseStr(void)
 
 /*******************************************************************************
  * FunctionName : BackupPreCursorPosition
- * Description  : 备份游标要移动位置的显示列数据
+ * Description  : Back up the display column data where the cursor will move
  * Param        : u8 IndexCur 
 *******************************************************************************/
 void BackupPreCursorPosition(u8 IndexCur)
@@ -1989,13 +1989,13 @@ void BackupPreCursorPosition(u8 IndexCur)
 
 /*******************************************************************************
  * FunctionName : ShowMeasureStr
- * Description  : 显示测试区域字符
+ * Description  : Show the test area characters
 *******************************************************************************/
 void ShowMeasureStr(void)
 {
     u8 i = 0;
 
-//  左侧栏TB单位-CH1背景框
+//  Left bar TB unit - CH1 background box
     for(i = 0; i < 3; i++)
     {
         DrawRectangle(0, MEASURE_Y + 12 * i, 38, 11, GRAY);
@@ -2003,7 +2003,7 @@ void ShowMeasureStr(void)
     Set_Color(GRAY, WHT);
     Show_Str6x8(1,  MEASURE_Y + 24, PRN,  BOLD, "Measur");
     Set_Color(GRAY, WHT);
-//  显示选择通道
+//  Show the selected channel
     ShowMeasureSourceStr();
 
     DrawRectangle(40, TEST_Y + 48, 280, 1, GRAY);
@@ -2018,7 +2018,7 @@ void ShowMeasureStr(void)
     DrawRectangle(40 + 6 * 9 * 4 - 3,  MEASURE_Y - 1, 1, 36, GRAY);
     DrawRectangle(319,                 MEASURE_Y - 1, 1, 37, GRAY);
 
-//  测量值项目
+//  Measurement items
     Set_Color(BLK, WHT);
     Show_Str6x8(40 + 6 * 9 * 0,  TEST_Y + 37,  PRN,  THIN, "P_PWSum");
     Show_Str6x8(40 + 6 * 9 * 1,  TEST_Y + 37,  PRN,  THIN, "N-PWSum");
@@ -2081,7 +2081,7 @@ void ShowTimeMarkValue(void)
 
 /*******************************************************************************
  * FunctionName : ShowMeasureSourceStr
- * Description  : 显示测量信号通道号
+ * Description  : Show the measured signal channel number
  * Param        : void 
 *******************************************************************************/
 void ShowMeasureSourceStr(void)
@@ -2089,7 +2089,7 @@ void ShowMeasureSourceStr(void)
     u8 temp_str[10];
 
     Set_Color(GRAY, WHT);
-//  显示选择通道
+//  Show the selected channel
     memcpy(temp_str, &ChannelStr[gItemParam[SOURCE1]], 4);
     Show_Str6x8(5,  MEASURE_Y + 12, PRN,  THIN, temp_str);
     memcpy(temp_str, &ChannelStr[gItemParam[SOURCE2]], 4);
@@ -2098,7 +2098,7 @@ void ShowMeasureSourceStr(void)
 
 /*******************************************************************************
  * FunctionName : ProcessSmallWins
- * Description  : 计算数据缩略图波形并显示
+ * Description  : Compute and show the thumbnail waveform of the data
 *******************************************************************************/
 void ProcessSmallWins(void)
 {
@@ -2139,7 +2139,7 @@ void ProcessSmallWins(void)
 
 /*******************************************************************************
  * FunctionName : ShowSmallWins
- * Description  : 显示数据缩略图
+ * Description  : Show the data thumbnail
 *******************************************************************************/
 void ShowSmallWins(void)
 {
@@ -2168,7 +2168,7 @@ void ShowSmallWins(void)
 
 /*******************************************************************************
  * FunctionName : SmallWinsInit
- * Description  : 无数据时缩略图波形
+ * Description  : Thumbnail waveform when there is no data
 *******************************************************************************/
 void SmallWinsInit(void)
 {

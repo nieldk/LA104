@@ -3,10 +3,10 @@
 * Description : 
 * Author      : SNAKE
 * History     : 
-*              Beta 1.04  保存BMP图片为4位改为16位图片
-*              APP V1.01  软关机测试
-*              APP V1.02   修复SPI解析格式
-*              APP V1.03   uart解析时，清除上次解析数据
+*              Beta 1.04  Save BMP pictures as 16-bit instead of 4-bit
+*              APP V1.01  Soft power-off test
+*              APP V1.02   Fix the SPI parse format
+*              APP V1.03   uartWhen parsing, clear the previous parse data
 *******************************************************************************/
 #include "MyDefine.h"
 
@@ -15,32 +15,32 @@ void Show_Startup_Info(void);
 void FPGA_Startup_Wave(void);
 void Set_SysParam(void);
 
-//===============================APP版本号======================================
+//===============================APPVersion ======================================
 u8   APP_VERSION[] = "V1.04 " __DATE__;
 
 
 /*******************************************************************************
 * FunctionName : main
-* Description  : 主程序入口
+* Description  : Program entry
 *******************************************************************************/
 void main(void)
 {
   u8  M_Flag = 0;
   u8  File_ST = 0;
   
-  Hardware_Init();                             // 硬件初始化
-  Show_Startup_Info();                         // 开机信息
-  ReadParameter();                             // 读取系统参数
-  Clr_Scrn(BLK);                               // 清屏
+  Hardware_Init();                             // Hardware init
+  Show_Startup_Info();                         // Startup info
+  ReadParameter();                             // Read the system parameters
+  Clr_Scrn(BLK);                               // Clear the screen
   FPGA_Startup_Wave();
   Set_SysParam();
   ShowAllMenu();
-  File_Num();                                  // 读取文件编号
+  File_Num();                                  // Read the file number
   
   while(1)
   {
-    ShutdownTest();                            // 软关机测试
-    ShortcutBMP();                             // K1和K4快捷截图
+    ShutdownTest();                            // Soft power-off test
+    ShortcutBMP();                             // K1and K4 quick screenshot
     ShortcutZoom();                            // K3 + K4: fit capture
     ShortcutZoomDec();                         // K1 + K2: fit decoded frames
     u8 skip =0;
@@ -103,14 +103,14 @@ void main(void)
           
           if(Item.flag)
           {
-            if(Menu.index == TIME_SET)gRunFlag = 1; // TimeSet 退出时刷新波形
+            if(Menu.index == TIME_SET)gRunFlag = 1; // TimeSet Refresh the waveform on exit
             Menu.flag = 1;
             Item.flag = 0;
             M_Flag = 1;
           }
           else if(SubItem.flag)
           {
-            AnalyzeFrame(gItemParam[INTYPE]);       // 协议子菜单退出时刷新解析
+            AnalyzeFrame(gItemParam[INTYPE]);       // Refresh the analysis on protocol submenu exit
             memcpy(gLCD_Buf, gLCD_Backup, LCD_BUF_WIDTH);
             ShowWaveToLCD();
             Menu.flag = 1;
@@ -132,24 +132,24 @@ void main(void)
           {
             if(Menu.index == TRIGGER)
             {
-              // TriCond子菜单
+              // TriCondSubmenu
               if((gItemIndexNum[TRIGGER] == 1) && ((gItemParam[TRICOND] & 0x00FF) != 0) && ((gItemParam[TRICOND] & 0x00FF) != 5))
               {
                 if((gItemParam[TRICOND] >> (8 + (gItemParam[TRICOND] & 0x00FF) - 1)) & 0x01)
-                  // 置0
+                  // Set to 0
                   gItemParam[TRICOND] = gItemParam[TRICOND] & (~(0x01 << (8 + (gItemParam[TRICOND] & 0x00FF) - 1)));
                 else
-                  // 置1
+                  // Set to 1
                   gItemParam[TRICOND] = gItemParam[TRICOND] | (0x01 << (8 + (gItemParam[TRICOND] & 0x00FF) - 1));
               }
-              // TriMask子菜单
+              // TriMaskSubmenu
               else if((gItemIndexNum[TRIGGER] == 2) && ((gItemParam[TRIMASK] & 0x00FF) != 0) && ((gItemParam[TRIMASK] & 0x00FF) != 5))
               {
                 if((gItemParam[TRIMASK] >> (8 + (gItemParam[TRIMASK] & 0x00FF) - 1)) & 0x01)
-                  // 置0
+                  // Set to 0
                   gItemParam[TRIMASK] = gItemParam[TRIMASK] & (~(0x01 << (8 + (gItemParam[TRIMASK] & 0x00FF) - 1)));
                 else
-                  // 置1
+                  // Set to 1
                   gItemParam[TRIMASK] = gItemParam[TRIMASK] | (0x01 << (8 + (gItemParam[TRIMASK] & 0x00FF) - 1));
               }
             }
@@ -200,7 +200,7 @@ void main(void)
               }  
             }
           }
-          else if(Menu.flag)                // 主菜单时，时间选项切换
+          else if(Menu.flag)                // In the main menu, switch the time option
           {
             if(gItemIndexNum[TIME_SET] < gItemMaxNum[TIME_SET])
             {
@@ -551,7 +551,7 @@ void main(void)
         
         ShowTopTitle();
         if(Item.flag && (gKeyActv != K1_ACTn)) ShowPopItem(Menu.index);
-        if(SubItem.flag)                    // 显示子菜单选项
+        if(SubItem.flag)                    // Show the submenu options
         {
           ShowSubItem(Menu.index, gItemIndexNum[Menu.index]);
         }
@@ -564,7 +564,7 @@ void main(void)
         gKeyActv = 0;
       }
     //===================Test==========================
-    if(M_Flag)  //子菜单状态下不刷新FPGA显示
+    if(M_Flag)  //No FPGA display refresh in the submenu state
     {
       M_Flag = 0;
       memcpy(gLCD_Buf, gLCD_Backup, LCD_BUF_WIDTH);
@@ -581,23 +581,23 @@ void main(void)
 
 /*******************************************************************************
 * FunctionName : Hardware_Init
-* Description  : 硬件初始化
+* Description  : Hardware init
 * Param        : void 
 *******************************************************************************/
 void Hardware_Init(void)
 {
-  __Bios(PWRCTRL, INIT);        // 电源设备初始化设置
-  __Bios(KEYnDEV, INIT);        // 按键类输入设备初始化设置
-  __Bios(NIVCPTR, 0x8000);      // 中断向量基址 = 0x0000
-  //  __Bios(SYSTICK, 1000);        // 设置嘀嗒中断时长 = 1000uS
+  __Bios(PWRCTRL, INIT);        // Power device init setup
+  __Bios(KEYnDEV, INIT);        // Key input device init setup
+  __Bios(NIVCPTR, 0x8000);      // Interrupt vector base = 0x0000
+  //  __Bios(SYSTICK, 1000);        // Set the tick interrupt interval = 1000 uS
   SysTick_Config(SystemCoreClock / 1000);
-  __Bios(BUZZDEV, INIT);        // 蜂鸣器初始化设置 如果不初始化SI2302会发烫
+  __Bios(BUZZDEV, INIT);        // Buzzer init setup, the SI2302 gets hot if not initialized
   __Bios(BUZZDEV, 50);
   Beep_mS(100);
-  __Bios(FLSHDEV, INIT);        // SPI磁盘初始化设置
-  __Bios(USBDEV, INIT);         // USB初始化
-  DiskConfig();                 // 文件系统初始化
-  __Bios(IN_PORT, INIT);        // DAC端口初始化
+  __Bios(FLSHDEV, INIT);        // SPIDisk init setup
+  __Bios(USBDEV, INIT);         // USBInit
+  DiskConfig();                 // File system init
+  __Bios(IN_PORT, INIT);        // DACPort init
   //  __Bios(IN_PORT, 3000);        // 3V
   __Bios(IN_PORT, gItemParam[THRESHOLD]*100);
   
@@ -605,7 +605,7 @@ void Hardware_Init(void)
 
 /*******************************************************************************
 * FunctionName : Show_Startup_Info
-* Description  : 显示开机提示信息页面
+* Description  : Show the startup message page
 * Param        : void 
 *******************************************************************************/
 void Show_Startup_Info(void)
@@ -623,69 +623,69 @@ void Show_Startup_Info(void)
     if(__Bios(FPGADEV, DONE) ==1) // early exit on startup
       return;
   }
-  if(__Bios(FPGADEV, DONE) == 0) while(1){}       // FPGA程序出错时不进入APP /* Prevent main app running if FPGA fails*/
+  if(__Bios(FPGADEV, DONE) == 0) while(1){}       // FPGA configuration error: do not enter the APP /* Prevent main app running if FPGA fails*/
   
 }
 
 /*******************************************************************************
 * FunctionName : FPGA_Startup_Wave
-* Description  : 开机FPGA波形
+* Description  : Startup FPGA waveform
 * Param        : void 
 *******************************************************************************/
 void FPGA_Startup_Wave(void)
 {
   u8  FpgaInfo = 0;
   
-  FPGA_ReadWrite(FPGA_RST, 0, 0);                        // 芯片内部逻辑复位
-  FPGA_ReadWrite(WINDOW_Y, 1, YHIGH);                    // 设置显示窗垂直高度
-  FPGA_ReadWrite(WINDOW_X, 2, XWDTH);                    // 设置显示窗水平宽度
+  FPGA_ReadWrite(FPGA_RST, 0, 0);                        // Reset internal logic
+  FPGA_ReadWrite(WINDOW_Y, 1, YHIGH);                    // Set the display window vertical height
+  FPGA_ReadWrite(WINDOW_X, 2, XWDTH);                    // Set the display window horizontal width
   memset(gLCD_Buf, 0, LCD_BUF_WIDTH);
   memset(gLCD_Backup, 0, LCD_BUF_WIDTH);
-  FPGA_LCD_RW(WFRM_SAVE, XWDTH, gLCD_Buf);               // 设置波形曲线数据
+  FPGA_LCD_RW(WFRM_SAVE, XWDTH, gLCD_Buf);               // Set waveform curve data
   Delay_mS(5);
   gT0Posi = gItemParam[T0POSI];
   gT1Posi = gItemParam[T1POSI];
   gT2Posi = gItemParam[T2POSI];
   gZCPosi = gItemParam[ZCPOSI];
-  FPGA_ReadWrite(T0_POSN, 2, gItemParam[T0POSI]);        // 设置 T0 标线位置
-  FPGA_ReadWrite(T1_POSN, 2, gItemParam[T1POSI]);        // 设置 T1 标线位置
-  FPGA_ReadWrite(T2_POSN, 2, gItemParam[T2POSI]);        // 设置 T2 标线位置
-  FPGA_ReadWrite(ZC_POSN, 2, gItemParam[ZCPOSI]);        // 设置 ZC 标线位置
-  //  FPGA_ReadWrite(ZC_POSN, 2, 150);                       // 设置 ZC 标线位置
+  FPGA_ReadWrite(T0_POSN, 2, gItemParam[T0POSI]);        // Set T0 marker position
+  FPGA_ReadWrite(T1_POSN, 2, gItemParam[T1POSI]);        // Set T1 marker position
+  FPGA_ReadWrite(T2_POSN, 2, gItemParam[T2POSI]);        // Set T2 marker position
+  FPGA_ReadWrite(ZC_POSN, 2, gItemParam[ZCPOSI]);        // Set ZC marker position
+  //  FPGA_ReadWrite(ZC_POSN, 2, 150);                       // Set ZC marker position
   Delay_mS(2);
-  //  FPGA_ReadWrite(FLSH_ATTR, 2, 0xFFFF);                  // 设置闪烁属性标志
-  //  FPGA_LCD_RW(WFRM_SAVE, XWDTH, gLCD_Buf);               // 设置波形曲线数据
-  Set_Block(X0, Y0, XWDTH + X0 - 1, YHIGH + Y0 - 1);     // 设置 LCD 波形显示窗口
-  __Bios(DISPDEV, FPGA_MOD);                             // 切换为 FPGA 控制显示
-  FPGA_ReadWrite(WFRM_DRAW, 0, 0);                       // 刷新波形显示图像
+  //  FPGA_ReadWrite(FLSH_ATTR, 2, 0xFFFF);                  // Set blink attribute flags
+  //  FPGA_LCD_RW(WFRM_SAVE, XWDTH, gLCD_Buf);               // Set waveform curve data
+  Set_Block(X0, Y0, XWDTH + X0 - 1, YHIGH + Y0 - 1);     // Set the LCD waveform display window
+  __Bios(DISPDEV, FPGA_MOD);                             // Switch to FPGA-controlled display
+  FPGA_ReadWrite(WFRM_DRAW, 0, 0);                       // Refresh the waveform image
   do
   {
-    FpgaInfo = FPGA_ReadWrite(FPGA_INFO, 0, 0) >> 8;   // 读 FPGA 状态
-  } while(FpgaInfo & BUSY);                              // 不在 DRAW 状态时退出
+    FpgaInfo = FPGA_ReadWrite(FPGA_INFO, 0, 0) >> 8;   // Read FPGA status
+  } while(FpgaInfo & BUSY);                              // Exit when not in the DRAW state
   __Bios(DISPDEV, MCU_DRV);
 }
 /*******************************************************************************
 * FunctionName : Set_SysParam
-* Description  : 初始化系统参数
+* Description  : Init system parameters
 * Param        : void 
 *******************************************************************************/
 void Set_SysParam(void)
 {
-  Menu.flag = 1;                               // 菜单标志位
-  Menu.index = 0;                              // 菜单当前第几个选项
-  Menu.total = 6;                              // 菜单选项总数
+  Menu.flag = 1;                               // Menu flag
+  Menu.index = 0;                              // Which option of the menu is current
+  Menu.total = 6;                              // Total number of menu options
   
-  Item.flag = 0;                               // 子菜单标志位
-  Item.index = 0;                              // 子菜单标志位
-  Item.total = 0;                              // 子菜选项总数
+  Item.flag = 0;                               // Submenu flag
+  Item.index = 0;                              // Submenu flag
+  Item.total = 0;                              // Total number of submenu options
   gTimeBase = gItemParam[TIMEBASE];
   
   gTriCond_X = (u8)gItemParam[TRICOND];
   gTriMask_X = (u8)gItemParam[TRIMASK];
-  gKeyActv = 0;                                // 按键消抖
+  gKeyActv = 0;                                // Key debounce
   gStandByFlag = 1;
   ResetPowerOffTime();
-  PIO_Init(gItemParam[OUTTYPE]);               // 初始化可编程IO协议类型
+  PIO_Init(gItemParam[OUTTYPE]);               // Init programmable IO protocol type
   //  DefaultTir(gItemParam[INTYPE]);
   __Bios(DISPDEV, gItemParam[BKLIGHT] * 10);
   __Bios(BUZZDEV, gItemParam[VOLUME] * 10);

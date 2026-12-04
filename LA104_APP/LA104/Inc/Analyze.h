@@ -11,8 +11,8 @@
 #define  DEX           1
 #define  HEX           2
 
-#define  LSB           0   // 低位传输
-#define  MSB           1   // 高位传输
+#define  LSB           0   // Low-order transfer
+#define  MSB           1   // High-order transfer
 
 void SPI_AnalyzeFrame(void);
 void IIC_AnalyzeFrame(void);

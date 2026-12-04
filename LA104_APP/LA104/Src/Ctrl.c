@@ -54,10 +54,10 @@ static void FollowTriWidth(void)
 
 /*******************************************************************************
 * FunctionName : TriConfig
-* Description  : 触发设置 
+* Description  : Trigger setup 
 *                gItemParam[TRICOND], gItemParam[TRIMASK]
-*                高8bit为送FPGA对应的数据
-*                低8bit为菜单选项数据
+*                High 8 bits are the data sent to the FPGA
+*                Low 8 bits are the menu option data
 * Param        : void 
 *******************************************************************************/
 void TriConfig(void)
@@ -80,8 +80,8 @@ void TriConfig(void)
 
 /*******************************************************************************
 * FunctionName : DefaultTir
-* Description  : 协议默认触发模式
-* Param        : u8 Type 协议类型
+* Description  : Default trigger mode of the protocol
+* Param        : u8 Type Protocol type
 *******************************************************************************/
 void DefaultTir(u8 Type)
 {
@@ -157,7 +157,7 @@ static u16 AzSaved = 0;                 // time base before auto zoom
 
 /*******************************************************************************
 * FunctionName : Process
-* Description  : 数据处理 Main process / capture process
+* Description  : Data processing, main capture process
 * Param        : void 
 *******************************************************************************/
 void Process(void)
@@ -172,27 +172,27 @@ void Process(void)
   if (AzOn && (gItemParam[TIMEBASE] == AzTb))         // undo auto zoom, sample at the set rate
     gItemParam[TIMEBASE] = AzSaved;
   AzOn = 0;
-  gTimeBase = gItemParam[TIMEBASE];                   // 保存采样时的时基 - Get current timebase sampling period
-  memset(gSamplBuf, 0, RECORD_DEPTH * CNTx4K);        // 清除采样缓冲区数据 - clear sample buffer
-  TriConfig();                                        // 采样设置 - apply trigger sampling settings to the FPGA
+  gTimeBase = gItemParam[TIMEBASE];                   // Save the sampling timebase
+  memset(gSamplBuf, 0, RECORD_DEPTH * CNTx4K);        // Clear the sample buffer
+  TriConfig();                                        // Apply trigger sampling settings to the FPGA
   
-  FPGA_ReadWrite(SMPL_CLR, 1, 0);                     // 采样清零 - clear sampling memory in fpga
+  FPGA_ReadWrite(SMPL_CLR, 1, 0);                     // Clear the sampling memory in the FPGA
   Delay_mS(2);
-  gFullmS = 1000;                                     // 等待采样时间 
-  //  防止按键保存之前的状态，后期需要调整
+  gFullmS = 1000;                                     // Wait for the sampling time 
+  //  Ignore the key state from before saving, to be adjusted later
   //  Delay_mS(500);
-  do                                                  // 等待满足触发条件
+  do                                                  // Wait for the trigger condition
   {
     SampInfo = (u8)(FPGA_ReadWrite(FPGA_INFO, 0, 0) >> 8);
     SamplFlag = 1;
     ICO_Cnt = Show_Run_ICO(4, TITLE_Y + 2, CYN_, GRAY, PRN, ICO_Cnt);
-    if (gKeyActv & K1_ACTp)                          // 按键强制退出采样
+    if (gKeyActv & K1_ACTp)                          // A key forces exit from sampling
     {
       gBeepFlag = 1;
       SamplFlag = 0;
       break;
     }
-    if (gKeyActv & K4_ACTp)                          // 按键强制退出采样
+    if (gKeyActv & K4_ACTp)                          // A key forces exit from sampling
     { // If the user presses K4 send out some test data 
       Beep_mS(50);
       gKeyActv = 0;
@@ -208,26 +208,26 @@ void Process(void)
     Delay_mS(1);
   }
   
-  //  SamplFlag = 1;                                      // 强制采样完成
+  //  SamplFlag = 1;                                      // Force sampling done
   if (SamplFlag == 1)
   {
     gRunFlag = 1;
     
     for (i = 0; i < RECORD_DEPTH; /*i++*/)
     {
-      SamplData = FPGA_RW_4Byte(MEM_READ, 3, 0);  // 读取一包数据
+      SamplData = FPGA_RW_4Byte(MEM_READ, 3, 0);  // Read one data packet
       
-      Buf[0] = (u8)(SamplData);                   // 采样状态信息
-      Buf[1] = (u8)(SamplData >> 8);              // 时间低8位
-      Buf[2] = (u8)(SamplData >> 16);             // 时间中8位
-      Buf[3] = (u8)(SamplData >> 24);             // 4bit通道数据和4bit时间高4bit
+      Buf[0] = (u8)(SamplData);                   // Sampling status info
+      Buf[1] = (u8)(SamplData >> 8);              // Time low 8 bits
+      Buf[2] = (u8)(SamplData >> 16);             // Time middle 8 bits
+      Buf[3] = (u8)(SamplData >> 24);             // 4bitChannel data and time high 4 bits
       
-      //          memcpy(&gSamplBuf[CNTx4K * i], Buf, CNTx4K);// 整个采集存到缓冲区
+      //          memcpy(&gSamplBuf[CNTx4K * i], Buf, CNTx4K);// Store the whole capture in the buffer
       //          i++;
       
-      if ((Buf[0] & (FPGA_EMPTY | FPGA_FULL)) == (FPGA_EMPTY | FPGA_FULL)) //Full和Empty则跳出
+      if ((Buf[0] & (FPGA_EMPTY | FPGA_FULL)) == (FPGA_EMPTY | FPGA_FULL)) //Fulland Empty: break out
       {
-        //              测试查看数据使用，实际Full和Empty时数据无效
+        //              For test viewing; the data is invalid when actually Full and Empty
         //              memcpy(&gSamplBuf[CNTx4K * i], Buf, 1);
         memset(&gSamplBuf[CNTx4K * i], Buf[0], 1);
         break;
@@ -238,15 +238,15 @@ void Process(void)
         gFullmS = 500;
       } else if ((Buf[0] & FPGA_EMPTY) == FPGA_EMPTY)
       {
-        //              测试查看数据使用，实际Empty时数据无效
+        //              For test viewing; the data is invalid when actually Empty
         //              memcpy(&gSamplBuf[CNTx4K * i], Buf, 1);
         memset(&gSamplBuf[CNTx4K * i], Buf[0], 1);
-        if (gKeyActv & K1_ACTp)                      // 按键暂停时强制退出采样
+        if (gKeyActv & K1_ACTp)                      // A key press while paused forces exit from sampling
         {
           gBeepFlag = 1; // If the user presses the sample button again, exit early
           break;
         }
-        if (gFullmS == 0)                            // 超过采样时间强制退出采样
+        if (gFullmS == 0)                            // Exceeding the sampling time forces exit from sampling
         {
           gBeepFlag = 1;
           break;
@@ -259,19 +259,19 @@ void Process(void)
       }
       
     }
-    for (j = i; j < RECORD_DEPTH; j++)                   // 无效数据补齐为最后有效数据
+    for (j = i; j < RECORD_DEPTH; j++)                   // Pad invalid data with the last valid data
     {
       memset(&gSamplBuf[CNTx4K * j + 0], gSamplBuf[CNTx4K * (i)+0], 1);
       memset(&gSamplBuf[CNTx4K * j + 1], 1, 1);
       memset(&gSamplBuf[CNTx4K * j + 2], 0, 1);
       memset(&gSamplBuf[CNTx4K * j + 3], (gSamplBuf[CNTx4K * (i - 1) + 3] & 0xF0), 1);
     }
-    AnalyzeFrame(gItemParam[INTYPE]);                   // 协议数据框架分析
+    AnalyzeFrame(gItemParam[INTYPE]);                   // Protocol data frame analysis
   }
   
-  gTransTimeSum = CalculateTimeSum(RECORD_DEPTH);          // 计算采样各个跳变的时间总和
+  gTransTimeSum = CalculateTimeSum(RECORD_DEPTH);          // Sum the time of all sampled transitions
   ProcessSmallWins();
-  ZC_Scale();                                              // 图像显示
+  ZC_Scale();                                              // Image display
   if (SamplFlag == 1) AutoSave();                          // save the new capture
 }
 
@@ -281,7 +281,7 @@ void Process(void)
 *******************************************************************************/
 u8 ZC_Scale(void)
 {
-  u8  CH_Status = 0;                                       // 通道数据
+  u8  CH_Status = 0;                                       // Channel data
   
   u16 i = 0;
   u16 TimeToPoint = 0;
@@ -296,20 +296,20 @@ u8 ZC_Scale(void)
   s32 R_Cnt = 0;
   
   FollowTriWidth();
-  memset(gLCD_Buf, 0, LCD_BUF_WIDTH);                      // 显示屏幕数据清零
+  memset(gLCD_Buf, 0, LCD_BUF_WIDTH);                      // Clear the display data
   if (gRunFlag || (gXposiAdd | gXposiDec))
   {
     gRunFlag = 0;
-    StartTime = UpdateXposiTime();                       // 读取Xposi偏移时间
-    //      计算大于偏移时间的跳变序号
-    for (i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++)    // +1为时间在状态的下一包数据
+    StartTime = UpdateXposiTime();                       // Read the Xposi offset time
+    //      Find the index of the first transition after the offset time
+    for (i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++)    // +1+1: the time is in the packet after the state
     {
       TransTime = TransformTime(i);
       TransTimeSum += TransTime;
       if (TransTimeSum >= StartTime)
       {
-        DiffTime = TransTimeSum - StartTime;         // 偏移后第一个不完整波形的显示时间
-        gStartCnt = i - 1;                           // 状态和时间数据相差一个包
+        DiffTime = TransTimeSum - StartTime;         // Display time of the first partial waveform after the offset
+        gStartCnt = i - 1;                           // State and time data differ by one packet
         break;
       } else gStartCnt = i - 1;
     }
@@ -318,7 +318,7 @@ u8 ZC_Scale(void)
   }
   if (gLastX_Time == 0)
   {
-    //      图形显示分ZC轴左右两边显示
+    //      The waveform is shown left and right of the ZC axis
     //      L_Point = 0;
     R_Point = 2;
     //      L_Cnt = ZC_Cnt;
@@ -326,21 +326,21 @@ u8 ZC_Scale(void)
     
     for (i = 0; i < R_Point; i++)
     {
-      CH_Status = TransStatusData(6 + i);              // 第6，7帧为最后预采样状态
+      CH_Status = TransStatusData(6 + i);              // Frames 6 and 7 are the last pre-sample state
       memset(&gLCD_Buf[i], CH_Status, 1);
     }
   } else
   {
-    //      图形显示分ZC轴左右两边显示
+    //      The waveform is shown left and right of the ZC axis
     //      L_Point = 0;
     R_Point = 0;
     //      L_Cnt = ZC_Cnt;
     R_Cnt = ZC_Cnt;
   }
   
-  gItemParam[T0POSI] =  L_EmptyCnt;                       // 触发线位置更新
+  gItemParam[T0POSI] =  L_EmptyCnt;                       // Update the trigger line position
   
-  //  显示ZC右边数据
+  //  Show data right of ZC
   for (i = R_Point; i <= SHOW_WIDTH; i++)
   {
     if ((R_Cnt < RECORD_DEPTH) && ((TransStatusInfo(R_Cnt) & FPGA_EMPTY) != FPGA_EMPTY))
@@ -350,7 +350,7 @@ u8 ZC_Scale(void)
       {
         if ((gLastX_Time == 0) && (DiffTime > 2))
         {
-          TransTime = DiffTime - 2;              // 减去2的单位的预采样状态
+          TransTime = DiffTime - 2;              // Subtract the pre-sample state of 2 units
         } else TransTime = DiffTime;
       } else
       {
@@ -362,14 +362,14 @@ u8 ZC_Scale(void)
         if (TimeToPoint < 1) TimeToPoint = 1;
       } else
       {
-        while ((TimeToPoint < 1) && (R_Cnt + 2 < RECORD_DEPTH))                      // 不足一个点时，累计下个时间到足一个点
+        while ((TimeToPoint < 1) && (R_Cnt + 2 < RECORD_DEPTH))                      // If less than one point, accumulate the next time until a full point
         {
           TransTime += TransformTime(++R_Cnt + 1);
           TimeToPoint = (TransTime * TIME_TO_POINT) / gTB_Scale[gItemParam[TIMEBASE]];
           if ((TransStatusInfo(R_Cnt) & FPGA_EMPTY) == FPGA_EMPTY) break;
         }
       }
-      if ((R_Point + TimeToPoint) >= SHOW_WIDTH)       // 超过显示长度处理
+      if ((R_Point + TimeToPoint) >= SHOW_WIDTH)       // Handle exceeding the display length
       {
         TimeToPoint = SHOW_WIDTH - R_Point;
         CH_Status = AddAnalyzeStatus(CH_Status, R_Cnt);
@@ -394,9 +394,9 @@ u8 ZC_Scale(void)
     }
   }
   
-  memcpy(gLCD_Backup, gLCD_Buf, LCD_BUF_WIDTH);                          // 备份显示数据
-  ShowWaveToLCD();                                                       // LCD显示图形
-  ShowScaleRuleTime(RULE_X, RULE_Y, SHOW_WIDTH, gItemParam[TIMEBASE]);   // 刷新时间标尺
+  memcpy(gLCD_Backup, gLCD_Buf, LCD_BUF_WIDTH);                          // Back up the display data
+  ShowWaveToLCD();                                                       // LCDShow the waveform
+  ShowScaleRuleTime(RULE_X, RULE_Y, SHOW_WIDTH, gItemParam[TIMEBASE]);   // Refresh the time ruler
   ShowTimeBaseStr();
   
   return 1;
@@ -404,7 +404,7 @@ u8 ZC_Scale(void)
 
 /*******************************************************************************
 * FunctionName : CalculateTimeSum
-* Description  : 计算n个转换的时间总和
+* Description  : Sum the time of n transitions
 * Param        : u16 Cnt 
 * Return       : u64   
 *******************************************************************************/
@@ -428,7 +428,7 @@ u64 CalculateTimeSum(u16 Cnt)
 
 /*******************************************************************************
 * FunctionName : ShowWaveToLCD
-* Description  : 刷新保存中的画面
+* Description  : Refresh the screen being saved
 * Param        : void 
 *******************************************************************************/
 void ShowWaveToLCD(void)
@@ -438,7 +438,7 @@ void ShowWaveToLCD(void)
   FPGA_LCD_RW(WFRM_SAVE, XWDTH, gLCD_Buf);
   Delay_mS(5);
   if (gLastX_Time == 0) gItemParam[T0POSI] = TRI_POSI;
-  else                gItemParam[T0POSI] = 300;          // 触发线消隐
+  else                gItemParam[T0POSI] = 300;          // Hide the trigger line
   FPGA_ReadWrite(T0_POSN, 2, gItemParam[T0POSI]);
   FPGA_ReadWrite(T1_POSN, 2, gItemParam[T1POSI]);
   FPGA_ReadWrite(T2_POSN, 2, gItemParam[T2POSI]);
@@ -447,13 +447,13 @@ void ShowWaveToLCD(void)
   gT1Posi = gItemParam[T1POSI];
   gT2Posi = gItemParam[T2POSI];
   gZCPosi = gItemParam[ZCPOSI];
-  Set_Block(X0, Y0, XWDTH + X0 - 1, YHIGH + Y0 - 1);     // 设置 LCD 波形显示窗口
-  __Bios(DISPDEV, FPGA_MOD);                             // 切换为 FPGA 控制显示
-  FPGA_ReadWrite(WFRM_DRAW, 0, 0);                       // 刷新波形显示图像
+  Set_Block(X0, Y0, XWDTH + X0 - 1, YHIGH + Y0 - 1);     // Set the LCD waveform display window
+  __Bios(DISPDEV, FPGA_MOD);                             // Switch to FPGA-controlled display
+  FPGA_ReadWrite(WFRM_DRAW, 0, 0);                       // Refresh the waveform image
   do
   {
-    Info = FPGA_ReadWrite(FPGA_INFO, 0, 0) >> 8;       // 读 FPGA 状态
-  } while (Info & BUSY);                                  // 不在 DRAW 状态时退出
+    Info = FPGA_ReadWrite(FPGA_INFO, 0, 0) >> 8;       // Read FPGA status
+  } while (Info & BUSY);                                  // Exit when not in the DRAW state
   __Bios(DISPDEV, MCU_DRV);
   
   Show_AnalyzeData(gItemParam[INTYPE]);
@@ -461,7 +461,7 @@ void ShowWaveToLCD(void)
 
 /*******************************************************************************
 * FunctionName : TransStatusData
-* Description  : 4bit状态位 1通道在低位
+* Description  : 4bitStatus bits, channel 1 in the low bit
 * Param        : u16 Num 
 * Return       : u8   
 *******************************************************************************/
@@ -472,7 +472,7 @@ u8 TransStatusData(u16 Num)
 
 /*******************************************************************************
 * FunctionName : TransStatusInfo
-* Description  : 读取采样状态
+* Description  : Read the sampling status
 * Param        : u16 Num 
 * Return       : u8   
 *******************************************************************************/
@@ -482,7 +482,7 @@ u8 TransStatusInfo(u16 Num)
 }
 /*******************************************************************************
 * FunctionName : TransformTime
-* Description  : 一个转变的持续时间
+* Description  : Duration of one transition
 * Param        : u16 Num 
 * Return       : u32   
 *******************************************************************************/
@@ -492,15 +492,15 @@ u32 TransformTime(u16 Num)
   
   TransTime  =  gSamplBuf[CNTx4K * Num + 1];
   TransTime |= (gSamplBuf[CNTx4K * Num + 2]) << 8;
-  TransTime |= (gSamplBuf[CNTx4K * Num + 3] & 0x0F) << 16; // 高4bit为4通道变化状态
+  TransTime |= (gSamplBuf[CNTx4K * Num + 3] & 0x0F) << 16; // High 4 bits are the 4 channel change states
   
   return TransTime;
 }
 
 /*******************************************************************************
 * FunctionName : AddAnalyzeStatus
-* Description  : 增加协议分析显示状态 
-*                数据从采样状态信息的bit6和bit7读取 bit6为协议分析1 
+* Description  : Add the protocol analysis display state 
+*                Read from bit6 and bit7 of the sample status info, bit6 is protocol analysis 1 
 * Param        : u8 Status 
 * Param        : u8 Num 
 * Return       : u8   
@@ -513,24 +513,24 @@ u8 AddAnalyzeStatus(u8 Status, u16 Num)
 
 /*******************************************************************************
 * FunctionName : UpdateXposiTime
-* Description  : 更新X轴偏移的开始时间
-* Return       : u64 偏移时间
+* Description  : Update the start time of the X offset
+* Return       : u64 Offset time
 *******************************************************************************/
 u64 UpdateXposiTime(void)
 {
-  if (gXposiAdd == 1)                                   // Xposi增加
+  if (gXposiAdd == 1)                                   // XposiIncrease
   {
     gXposiAdd = 0;
     gNowX_Time = gTB_Scale[gItemParam[TIMEBASE]];
-    //      单个记录的最大时间为10483200nS，就是10.4832mS，单位为10ns，所以少X10
+    //      The max time of a single record is 10483200 nS = 10.4832 mS, in units of 10 ns, so less X10
     if ((gLastX_Time + gNowX_Time) > gTransTimeSum)
     {
-      gLastX_Time = gTransTimeSum;                 // 读取的数据单位为10ns
+      gLastX_Time = gTransTimeSum;                 // The data read is in units of 10 ns
     } else
     {
       gLastX_Time += gNowX_Time;
     }
-  } else if (gXposiDec == 1)                              // Xposi减少
+  } else if (gXposiDec == 1)                              // XposiDecrease
   {
     gXposiDec = 0;
     gNowX_Time = gTB_Scale[gItemParam[TIMEBASE]];
@@ -547,7 +547,7 @@ u64 UpdateXposiTime(void)
 }
 /*******************************************************************************
 * FunctionName : HW_Ctrl
-* Description  : 选项操作对应硬件控制
+* Description  : Option operations map to hardware control
 * Param        : u8 MenuNum 
 * Param        : u8 ItemNum 
 *******************************************************************************/
@@ -656,19 +656,19 @@ void HW_Ctrl(u8 MenuNum, u8 ItemNum)
 
 /*******************************************************************************
 * FunctionName : StandbyAndPowerOff
-* Description  : 待机和自动关机控制
+* Description  : Standby and auto power-off control
 * Param        : void 
 *******************************************************************************/
 void StandbyAndPowerOff(void)
 {
-  if (((gItemParam[STANDBY] != 0) && (gStandbyCnt == 0))) // 待机
+  if (((gItemParam[STANDBY] != 0) && (gStandbyCnt == 0))) // Standby
   {
     __Bios(DISPDEV, 1);
     gStandByFlag = 1;
   }
-  if ((gItemParam[POWEROFF] != 0) && (gAutoPwrCnt == 0))  // 关机
+  if ((gItemParam[POWEROFF] != 0) && (gAutoPwrCnt == 0))  // Power off
   {
-    if (Get_USB_Vol() == 0)                             // USB充电时不自动关机
+    if (Get_USB_Vol() == 0)                             // USBNo auto power-off while charging
     {
       Beep_mS(200);
       Delay_mS(500);
@@ -680,7 +680,7 @@ void StandbyAndPowerOff(void)
       gAutoPwrCnt = gItemParam[POWEROFF] * PWROFF_TIME_UNIT;
     }
   }
-  if (GetBatteryVol() < 3200)                             // 电池电压小于3.2V关机
+  if (GetBatteryVol() < 3200)                             // Power off when the battery voltage is below 3.2 V
   {
     __Bios(PWRCTRL, DSBL);
   }
@@ -688,7 +688,7 @@ void StandbyAndPowerOff(void)
 
 /*******************************************************************************
 * FunctionName : ResetPowerOffTime
-* Description  : 重置待机和关机计时
+* Description  : Reset the standby and power-off timers
 * Param        : void 
 *******************************************************************************/
 void ResetPowerOffTime(void)
@@ -728,7 +728,7 @@ u16 Get_USB_Vol(void)
 
 /*******************************************************************************
 * FunctionName : ShowMeasureValue
-* Description  : 计算和显示测试值
+* Description  : Calculate and show the measured values
 *******************************************************************************/
 void ShowMeasureValue(void)
 {
@@ -753,10 +753,10 @@ void ShowMeasureValue(void)
   u64 TimeMark1 = 0;
   u64 TimeMark = 0;
   
-  //  计算T1的时间
+  //  Calculate the T1 time
   TimeMark1 = gLastX_Time + gItemParam[T1POSI] * gTB_Scale[gItemParam[TIMEBASE]] / TIME_TO_POINT;
   StartTime = TimeMark1;
-  //  计算T1开始的跳变序号
+  //  Calculate the index of the transition where T1 starts
   for (i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++)
   {
     TransTime = TransformTime(i);
@@ -768,7 +768,7 @@ void ShowMeasureValue(void)
       break;
     } else Mark1Cnt = i - 1;
   }
-  //  T1和T2的参数差
+  //  T1and the parameter difference to T2
   if (gItemParam[T2POSI] >= gItemParam[T1POSI])
   {
     TimeMark = gItemParam[T2POSI] - gItemParam[T1POSI];
@@ -776,35 +776,35 @@ void ShowMeasureValue(void)
   {
     TimeMark = gItemParam[T1POSI] - gItemParam[T2POSI];
   }
-  //  T1和T2的时间差
+  //  T1and the time difference to T2
   TimeMark = gLastX_Time + TimeMark * gTB_Scale[gItemParam[TIMEBASE]] / TIME_TO_POINT;
   StartTime = TimeMark;
   TransTimeSum = 0;
-  //  计算T2开始的跳变序号
-  for (i = Mark1Cnt; i < RECORD_DEPTH; i++)                     // T1-T2时间段内处理
+  //  Calculate the index of the transition where T2 starts
+  for (i = Mark1Cnt; i < RECORD_DEPTH; i++)                     // T1-T2Processing within the time span
   {
-    CurStatus = TransStatusData(i);                          // 当前状态
+    CurStatus = TransStatusData(i);                          // Current state
     if (i == Mark1Cnt) TransTime = FirstTime;
     else TransTime = TransformTime(i + 1);
     TransTimeSum += TransTime;
-    if (i > Mark1Cnt)                                         // 第二数据开始处理跳变状态
+    if (i > Mark1Cnt)                                         // Process transitions from the second data
     {
-      for (CH_Cnt = 0; CH_Cnt < 4; CH_Cnt++)                // 边沿跳变计数
+      for (CH_Cnt = 0; CH_Cnt < 4; CH_Cnt++)                // Edge transition count
       {
         if ((((LastStatus >> CH_Cnt) & 0x01) == 0) && ((CurStatus >> CH_Cnt) & 0x01))
         {
-          UpNum[CH_Cnt]++;                             // 上升沿计数
+          UpNum[CH_Cnt]++;                             // Rising edge count
         } else if (((LastStatus >> CH_Cnt) & 0x01) && ((CurStatus >> CH_Cnt) & 0x01) == 0)
         {
-          DownNum[CH_Cnt]++;                           // 下降沿计数
+          DownNum[CH_Cnt]++;                           // Falling edge count
         }
       }
     }
-    LastStatus = CurStatus;                                  // 记录上一个状态
+    LastStatus = CurStatus;                                  // Record the previous state
     if (TransTimeSum >= StartTime)
     {
-      LastTime = TimeMark - (TransTimeSum - TransTime);    // 最后一个时间
-      for (CH_Cnt = 0; CH_Cnt < 4; CH_Cnt++)                // 补齐最后一帧
+      LastTime = TimeMark - (TransTimeSum - TransTime);    // Last time
+      for (CH_Cnt = 0; CH_Cnt < 4; CH_Cnt++)                // Pad the last frame
       {
         if ((CurStatus >> CH_Cnt) & 0x01)
         {
@@ -816,18 +816,18 @@ void ShowMeasureValue(void)
       }
       break;
     }
-    for (CH_Cnt = 0; CH_Cnt < 4; CH_Cnt++)                    // 脉宽记录
+    for (CH_Cnt = 0; CH_Cnt < 4; CH_Cnt++)                    // Pulse width record
     {
       if ((CurStatus >> CH_Cnt) & 0x01)
       {
-        P_PWSum[CH_Cnt] += TransTime;                    // 正脉宽时间累加
+        P_PWSum[CH_Cnt] += TransTime;                    // Accumulate the positive pulse width time
       } else if (((CurStatus >> CH_Cnt) & 0x01) == 0)
       {
-        N_PWSum[CH_Cnt] += TransTime;                    // 负脉宽时间累加
+        N_PWSum[CH_Cnt] += TransTime;                    // Accumulate the negative pulse width time
       }
     }
   }
-  //　显示测量数据
+  //Show the measurement data
   for (i = 0; i < 2; i++)
   {
     Set_Color(BLK, WHT);
@@ -849,7 +849,7 @@ void ShowMeasureValue(void)
 
 /*******************************************************************************
 * FunctionName : ShortcutBMP
-* Description  : K1和K4快速截图
+* Description  : K1and K4 quick screenshot
 * Param        : void 
 *******************************************************************************/
 void ShortcutBMP(void)
@@ -859,7 +859,7 @@ void ShortcutBMP(void)
   if ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) == (K1_HOLD | K4_HOLD))
   {
     Beep_mS(50);
-    Clear_File_ICO(SAVE_ICO_X0, SAVE_ICO_Y0); // 截屏
+    Clear_File_ICO(SAVE_ICO_X0, SAVE_ICO_Y0); // Screenshot
     FileInfo = Save_Bmp(gItemParam[SAVEBMP]);
     DispFileInfo(FileInfo);
     gBatFlag = 1;
@@ -928,7 +928,7 @@ void ShortcutZoomDec(void)
 
 /*******************************************************************************
 * FunctionName : ShutdownTest
-* Description  : 未解锁状态下软关机测试
+* Description  : Soft power-off test when not unlocked
 * Param        : void 
 *******************************************************************************/
 void ShutdownTest(void)
@@ -1064,8 +1064,8 @@ static void PgPlay(u16 cyc, u8 two)
 
 /*******************************************************************************
 * FunctionName : PIO_SendData
-* Description  : 可编程IO口送数据
-* Param        : u8 Type 协议类型：EXT_SPI/EXT_UART/EXT_I2C
+* Description  : Send data on the programmable IO port
+* Param        : u8 Type Protocol type: EXT_SPI/EXT_UART/EXT_I2C
 *******************************************************************************/
 void PIO_SendData(u8 Type)
 {
@@ -1125,7 +1125,7 @@ void PIO_SendData(u8 Type)
 
 /*******************************************************************************
 * FunctionName : PIO_PWM_SetFreq
-* Description  : PIO_PWM频率设置
+* Description  : PIO_PWMFrequency setting
 * Param        : u8 Channel 
 * Param        : u16 Psc 
 * Param        : u16 Arr 
@@ -1145,10 +1145,10 @@ void PIO_PWM_SetFreq(u8 Channel, u16 Psc, u16 Arr)
 
 /*******************************************************************************
 * FunctionName : PIO_PWM_SetDuty
-* Description  : PIO_PWM占空比设置
-* Param        : u8  Channel 通道
-* Param        : u8  Num     通道的频道编号
-* Param        : u16 Duty    占空比值
+* Description  : PIO_PWMDuty cycle setting
+* Param        : u8  Channel Channel
+* Param        : u8  Num     Channel number
+* Param        : u16 Duty    Duty cycle value
 *******************************************************************************/
 void PIO_PWM_SetDuty(u8 Channel, u8 Num, u16 Duty)
 {
@@ -1165,7 +1165,7 @@ void PIO_PWM_SetDuty(u8 Channel, u8 Num, u16 Duty)
 
 /*******************************************************************************
 * FunctionName : PIO_PWM_Ctrl
-* Description  : PIO_PWM使能控制 
+* Description  : PIO_PWMEnable control 
 * Param        : u8 Channel  PWM1/PWM2
 * Param        : u8 Status   ENBL/DSBL
 *******************************************************************************/
@@ -1184,7 +1184,7 @@ void PIO_PWM_Ctrl(u8 Channel, u8 Status)
 
 /*******************************************************************************
 * FunctionName : PIO_AllDisable
-* Description  : 可编程接口全部关闭输出
+* Description  : Turn off all programmable port outputs
 * Param        : void 
 *******************************************************************************/
 void PIO_AllDisable(void)
@@ -1194,7 +1194,7 @@ void PIO_AllDisable(void)
 
 /*******************************************************************************
 * FunctionName : PIO_Init
-* Description  : 可编程IO口类型初始化
+* Description  : Programmable IO port type init
 * Param        : u8 Type 
 *******************************************************************************/
 void PIO_Init(u8 Type)

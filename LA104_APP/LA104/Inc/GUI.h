@@ -3,14 +3,14 @@
 
 #include "STM32F10x.h"
 
-//======================== 显示方式 ==========================
+//======================== Display modes ==========================
 #define PRN       0x00
-#define INV       0x10   /* Bit4: 0/1 = PRN/INV    正常/反衬*/
-#define SYMB      0x20   /* Bit5: 0/1 = CHAR/SYMB  字符/图块*/
-#define VOID      0x40   /* Bit6: 0/1 = REAL/VOID  实线/虚线*/
+#define INV       0x10   /* Bit4: 0/1 = PRN/INV    Normal/inverse*/
+#define SYMB      0x20   /* Bit5: 0/1 = CHAR/SYMB  Character/block*/
+#define VOID      0x40   /* Bit6: 0/1 = REAL/VOID  Solid/dashed*/
 
-#define THIN      0x00   /* 细体 */
-#define BOLD      0x01   /* 粗体 */
+#define THIN      0x00   /* Thin */
+#define BOLD      0x01   /* Bold */
 
 #define LCD_ROW   320    
 #define LCD_COL   240    
@@ -18,7 +18,7 @@
 #define RD        0
 #define WR        1
 
-//====================== 调色板色彩定义 ======================
+//====================== Palette color definitions ======================
 #define CYN        0xFFE0  /* 0*/
 #define PUR        0xF81F  /* 1*/
 #define YEL        0x07FF  /* 2*/

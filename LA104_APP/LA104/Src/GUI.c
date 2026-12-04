@@ -1,6 +1,6 @@
 /**********************(C) COPYRIGHT 2017 e-Design Co.,Ltd.*********************
  * FileName    : GUI.c
- * Description : 图像显示模块
+ * Description : Image display module
  * Author      : 
  * History     :
 *******************************************************************************/
@@ -13,9 +13,9 @@ u16 Background, Foreground;
 
 /*******************************************************************************
  * FunctionName : SetPosition
- * Description  : 设置显示的位置
- * Param        : u16 x 坐标
- * Param        : u16 y 坐标
+ * Description  : Set the display position
+ * Param        : u16 x Coordinates
+ * Param        : u16 y Coordinates
 *******************************************************************************/
 void Set_Posi(u16 x, u16 y)
 {
@@ -25,7 +25,7 @@ void Set_Posi(u16 x, u16 y)
 
 /*******************************************************************************
  * FunctionName : SetPixel
- * Description  : 设置像素颜色
+ * Description  : Set the pixel color
  * Param        : u16 Color 
 *******************************************************************************/
 void Set_Pixel(u16 Color)
@@ -35,8 +35,8 @@ void Set_Pixel(u16 Color)
 
 /*******************************************************************************
  * FunctionName : ReadPixel
- * Description  : 读取像素颜色
- * Return       : u16 返回颜色值  
+ * Description  : Read the pixel color
+ * Return       : u16 Return the color value  
 *******************************************************************************/
 u16 Read_Pixel(void)
 {
@@ -48,10 +48,10 @@ u16 Read_Pixel(void)
 
 /*******************************************************************************
  * FunctionName : Add_Pixel_Color
- * Description  : 指定位置设置颜色
- * Param        : u16 x 坐标
- * Param        : u16 y 坐标
- * Param        : u16 Color 设置颜色
+ * Description  : Set the color at the given position
+ * Param        : u16 x Coordinates
+ * Param        : u16 y Coordinates
+ * Param        : u16 Color Set the color
 *******************************************************************************/
 void Add_Pixel_Color(u16 x, u16 y, u16 Color)
 {
@@ -62,10 +62,10 @@ void Add_Pixel_Color(u16 x, u16 y, u16 Color)
 
 /*******************************************************************************
  * FunctionName : Read_Pixel_Color
- * Description  : 读取指定位置颜色
- * Param        : u16 x 坐标 
- * Param        : u16 y 坐标
- * Return       : u16 返回颜色值  
+ * Description  : Read the color at the given position
+ * Param        : u16 x Coordinates 
+ * Param        : u16 y Coordinates
+ * Return       : u16 Return the color value  
 *******************************************************************************/
 u16 Read_Pixel_Color(u16 x, u16 y)
 {
@@ -80,11 +80,11 @@ u16 Read_Pixel_Color(u16 x, u16 y)
 
 /*******************************************************************************
  * FunctionName : Set_Block
- * Description  : 指定显示块
- * Param        : u16 x1 坐标
- * Param        : u16 y1 坐标
- * Param        : u16 x2 坐标
- * Param        : u16 y2 坐标
+ * Description  : Specified display block
+ * Param        : u16 x1 Coordinates
+ * Param        : u16 y1 Coordinates
+ * Param        : u16 x2 Coordinates
+ * Param        : u16 y2 Coordinates
 *******************************************************************************/
 void Set_Block(u16 x1, u16 y1, u16 x2, u16 y2)
 {
@@ -95,7 +95,7 @@ void Set_Block(u16 x1, u16 y1, u16 x2, u16 y2)
 
 /*******************************************************************************
  * FunctionName : Clr_Scrn
- * Description  : 清LCD显示器屏幕
+ * Description  : Clear the LCD screen
  * Param        : u16 Color 
 *******************************************************************************/
 void Clr_Scrn(u16 Color)
@@ -107,12 +107,12 @@ void Clr_Scrn(u16 Color)
 
 /*******************************************************************************
  * FunctionName : Disp_Str8x14
- * Description  : 指定位置显示带颜色字符串
- * Param        : u16 x 坐标
- * Param        : u16 y 坐标
- * Param        : u16 Foreground  前景色
- * Param        : u16 Background  背景色
- * Param        : u8  Mode PRN/INV/SYMB/VOID 正常/反衬/图块/虚体   
+ * Description  : Show a colored string at the given position
+ * Param        : u16 x Coordinates
+ * Param        : u16 y Coordinates
+ * Param        : u16 Foreground  Foreground color
+ * Param        : u16 Background  Background color
+ * Param        : u8  Mode PRN/INV/SYMB/VOID Normal/inverse/block/dashed   
  * Param        : u8* Str 
 *******************************************************************************/
 void Disp_Str8x14(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 *Str)
@@ -145,12 +145,12 @@ void Disp_Str8x14(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 *Str)
 
 /*******************************************************************************
  * FunctionName : Disp_Char8x14
- * Description  : 指定位置显示带颜色字符
- * Param        : u16 x 坐标
- * Param        : u16 y 坐标
- * Param        : u16 Fg：  Foreground 前景色
- * Param        : u16 Bg：  Background 背景色
- * Param        : u8  Mode PRN/INV/SYMB/VOID 正常/反衬/图块/虚体  
+ * Description  : Show a colored character at the given position
+ * Param        : u16 x Coordinates
+ * Param        : u16 y Coordinates
+ * Param        : u16 Fg:  Foreground color
+ * Param        : u16 Bg:  Background color
+ * Param        : u8  Mode PRN/INV/SYMB/VOID Normal/inverse/block/dashed  
  * Param        : u8  Code 
 *******************************************************************************/
 void Disp_Char8x14(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Code)
@@ -178,13 +178,13 @@ void Disp_Char8x14(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Code)
 
 /*******************************************************************************
  * FunctionName : Disp_Str6x8
- * Description  : 显示6X8字符 
- * Param        : u16 x 坐标
- * Param        : u16 y 坐标
- * Param        : u16 Fg：  Foreground 前景色
- * Param        : u16 Bg：  Background 背景色
- * Param        : u8  Mode  Mode PRN/INV/SYMB/VOID 正常/反衬/图块/虚体  
- * Param        : u8  Style THIN/BOLD 细体/粗体
+ * Description  : Show 6X8 characters 
+ * Param        : u16 x Coordinates
+ * Param        : u16 y Coordinates
+ * Param        : u16 Fg:  Foreground color
+ * Param        : u16 Bg:  Background color
+ * Param        : u8  Mode  Mode PRN/INV/SYMB/VOID Normal/inverse/block/dashed  
+ * Param        : u8  Style THIN/BOLD Thin/bold
  * Param        : u8* Str 
 *******************************************************************************/
 void Disp_Str6x8(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Style, u8 *Str)
@@ -216,7 +216,7 @@ void Disp_Str6x8(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Style, u8 *Str)
             Set_Posi(Sx, Sy);
             Set_Pixel((Mode & INV) ? Fg : Bg);
             Set_Posi(Sx, Sy + 1);
-            for(j = 0; j < 9; ++j)  // j<8时不空行，j<10空两行   即上下各空两行
+            for(j = 0; j < 9; ++j)  // j<8: no blank rows; j<10: two blank rows, i.e. two above and two below
             {
                 if(Style == BOLD)
                 {
@@ -231,7 +231,7 @@ void Disp_Str6x8(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Style, u8 *Str)
                     k <<= 1;
                 }
             }
-            Sx++;                  // 显示位置水平方向+1
+            Sx++;                  // Move the display position +1 horizontally
         }
     }
 
@@ -239,13 +239,13 @@ void Disp_Str6x8(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Style, u8 *Str)
 
 /*******************************************************************************
  * FunctionName : Disp_Str7x9
- * Description  : 7X9像素字体
- * Param        : u16 x 坐标
- * Param        : u16 y 坐标
- * Param        : u16 Fg：  Foreground 前景色
- * Param        : u16 Bg：  Background 背景色
- * Param        : u8  Mode  Mode PRN/INV/SYMB/VOID 正常/反衬/图块/虚体  
- * Param        : u8  Style THIN/BOLD 细体/粗体
+ * Description  : 7X9Pixel font
+ * Param        : u16 x Coordinates
+ * Param        : u16 y Coordinates
+ * Param        : u16 Fg:  Foreground color
+ * Param        : u16 Bg:  Background color
+ * Param        : u8  Mode  Mode PRN/INV/SYMB/VOID Normal/inverse/block/dashed  
+ * Param        : u8  Style THIN/BOLD Thin/bold
  * Param        : u8* Str 
 *******************************************************************************/
 void Disp_Str7x9(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Style, u8 *Str)
@@ -277,7 +277,7 @@ void Disp_Str7x9(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Style, u8 *Str)
             Set_Posi(Sx, Sy);
             Set_Pixel((Mode & INV) ? Fg : Bg);
             Set_Posi(Sx, Sy + 1);
-            for(j = 0; j < 9; ++j)  // j<8时不空行，j<10空两行   即上下各空两行
+            for(j = 0; j < 9; ++j)  // j<8: no blank rows; j<10: two blank rows, i.e. two above and two below
             {
                 if(Style == BOLD)
                 {
@@ -292,13 +292,13 @@ void Disp_Str7x9(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Style, u8 *Str)
                     k <<= 1;
                 }
             }
-            Sx++;                  // 显示位置水平方向+1
+            Sx++;                  // Move the display position +1 horizontally
         }
     }
 }
 /*******************************************************************************
  * FunctionName : Get_TAB_8x14
- * Description  : 取字符
+ * Description  : Get the character
  * Param        : u8  Code 
  * Param        : u16 Row 
  * Return       : u16   
@@ -312,7 +312,7 @@ u16 Get_TAB_8x14(u8 Code, u16 Row)
 
 /*******************************************************************************
  * FunctionName : Get_TAB_6x8
- * Description  : 取粗体字符
+ * Description  : Get the bold character
  * Param        : u8  Code 
  * Param        : u16 Row 
  * Return       : u16   
@@ -326,7 +326,7 @@ u16 Get_TAB_6x8(u8 Code, u16 Row)
 
 /*******************************************************************************
  * FunctionName : Get_Mini6x8
- * Description  : 取细体字符
+ * Description  : Get the thin character
  * Param        : u8  Code 
  * Param        : u16 Row 
  * Return       : u16   
@@ -340,7 +340,7 @@ u16 Get_Mini6x8(u8 Code, u16 Row)
 
 /*******************************************************************************
  * FunctionName : Show_Run_ICO
- * Description  : 显示采集图标
+ * Description  : Show the capture icon
  * Param        : u16 x 
  * Param        : u16 y 
  * Param        : u16 Fg 
@@ -370,7 +370,7 @@ u8 Show_Run_ICO(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Cnt)
             else            Set_Pixel((Mode & INV) ? Fg : Bg);
             Str >>= 1;
         }
-        Sx++;                 //显示位置水平方向+1
+        Sx++;                 //Move the display position +1 horizontally
     }
 
     if(Cnt < 7) Cnt++;
@@ -382,12 +382,12 @@ u8 Show_Run_ICO(u16 x, u16 y, u16 Fg, u16 Bg, u8 Mode, u8 Cnt)
 }
 /*******************************************************************************
  * FunctionName : RW_Row_Color
- * Description  : 读写列颜色
- * Param        : u16 x 坐标
- * Param        : u16 y 坐标
- * Param        : u16  Height 高度
+ * Description  : Read/write column color
+ * Param        : u16 x Coordinates
+ * Param        : u16 y Coordinates
+ * Param        : u16  Height Height
  * Param        : u16* Buf 
- * Param        : u8   Mode；RD/WR 读/写 
+ * Param        : u8   Mode; RD/WR read/write 
 *******************************************************************************/
 void RW_Row_Color(u16 x, u16 y, u16 Height, u16 *Buf, u8 Mode)
 {
@@ -409,9 +409,9 @@ void RW_Row_Color(u16 x, u16 y, u16 Height, u16 *Buf, u8 Mode)
 
 /*******************************************************************************
  * FunctionName : Set_Color
- * Description  : 设置前后背景色
- * Param        : u16 Bg 背景色
- * Param        : u16 Fg 前景色
+ * Description  : Set the foreground and background colors
+ * Param        : u16 Bg Background color
+ * Param        : u16 Fg Foreground color
 *******************************************************************************/
 void Set_Color(u16 Bg, u16 Fg)
 {
@@ -424,8 +424,8 @@ void Set_Color(u16 Bg, u16 Fg)
  * Description  : 
  * Param        : u16 x0 
  * Param        : u16 y0 
- * Param        : u8  Mode  Mode PRN/INV/SYMB/VOID 正常/反衬/图块/虚体  
- * Param        : u8  Style THIN/BOLD 细体/粗体
+ * Param        : u8  Mode  Mode PRN/INV/SYMB/VOID Normal/inverse/block/dashed  
+ * Param        : u8  Style THIN/BOLD Thin/bold
  * Param        : u8* Str 
 *******************************************************************************/
 void Show_Str6x8(u16 x0, u16 y0, u8 Mode, u8 Style, u8 *Str)
@@ -459,7 +459,7 @@ void Show_Str6x8(u16 x0, u16 y0, u8 Mode, u8 Style, u8 *Str)
             Set_Posi(Sx, Sy);
             Set_Pixel((Mode & INV) ? Foreground : Background);
             Set_Posi(Sx, Sy + 1);
-            for(j = 0; j < 9; ++j)  //j<8时不空行，j<10空两行   即上下各空两行
+            for(j = 0; j < 9; ++j)  //j<8: no blank rows; j<10: two blank rows, i.e. two above and two below
             {
                 if(Style == BOLD)
                 {
@@ -474,7 +474,7 @@ void Show_Str6x8(u16 x0, u16 y0, u8 Mode, u8 Style, u8 *Str)
                     k <<= 1;
                 }
             }
-            Sx++;                 //显示位置水平方向+1
+            Sx++;                 //Move the display position +1 horizontally
         }
     }
 

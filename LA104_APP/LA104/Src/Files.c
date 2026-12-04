@@ -1,6 +1,6 @@
 /**********************(C) COPYRIGHT 2017 e-Design Co.,Ltd.*********************
  * FileName    : Files.c
- * Description : 文件管理
+ * Description : File management
  * Author      : SNAKE 
  * History     :
 *******************************************************************************/
@@ -25,13 +25,13 @@ uc8  BmpHead[54] = {
     0X00, 0X00, 0X00, 0X00, 0X00, 0X00 };          
 */
 uc8  BmpHead[54] = {  
-//  文件类型    大小                    保留
+//  File type    Size                    Reserved
     0X42, 0X4D, 0X38, 0X58, 0X02, 0X00, 0X00, 0X00, //07
-//  保留        偏移                    结果大小
+//  Reserved        Offset                    Result size
     0X00, 0X00, 0X36, 0X00, 0X00, 0X00, 0X28, 0X00, //15
-//  宽度                    高度
+//  Width                    Height
     0X00, 0X00, 0X40, 0X01, 0X00, 0X00, 0XF0, 0X00, //23
-//  面数                    比特数/像素 压缩   
+//  Planes                    Bits/pixel Compression   
     0X00, 0X00, 0X01, 0X00, 0X10, 0X00, 0X00, 0X00, //31
     0X00, 0X00, 0X02, 0X58, 0X02, 0X00, 0X12, 0X0b, //39
     0X00, 0X00, 0X12, 0X0b, 0X00, 0X00, 0X00, 0X00, //47
@@ -54,7 +54,7 @@ u32 *FilePtr;
 
 /*******************************************************************************
  * FunctionName : Color_Num
- * Description  : 求出当前颜色的对应调色板编号
+ * Description  : Find the palette index of the current color
  * Param        : u16 Color 
  * Return       : u8   
 *******************************************************************************/
@@ -80,7 +80,7 @@ u8 Color_Num(u16 Color)
 
 /*******************************************************************************
  * FunctionName : Make_Filename
- * Description  : 打开指定扩展名的文件  
+ * Description  : Open a file with the given extension  
  * Param        : u16 FileNo 
  * Param        : unsigned char* FileName 
 *******************************************************************************/
@@ -96,7 +96,7 @@ void Make_Filename(u16 FileNo, unsigned char *FileName)
 
 /*******************************************************************************
  * FunctionName : Save_Bmp
- * Description  : 保存当前屏幕显示图像为BMP格式
+ * Description  : Save the current screen image as BMP
  * Param        : u16 FileNo 
  * Return       : u8   
 *******************************************************************************/
@@ -116,7 +116,7 @@ static u8 BmpSave(u16 FileNo)
     Make_Filename(FileNo, pFileName);
     if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return Rvalue;
     memcpy(DiskBuf, BmpHead, 54);
-    i = 0x0036;                                                 // 调色板存放开始地址
+    i = 0x0036;                                                 // Palette start address
 /*
     for(j = 0; j < 16; ++j)                                              
     {                                                                    
@@ -135,7 +135,7 @@ static u8 BmpSave(u16 FileNo)
         DiskBuf[j * 4 + i + 3] = 0;                                                                
     }                                                                                              
                                                                                                    
-    i = 54+256*4;                                                 // 图像数据开始存放地址
+    i = 54+256*4;                                                 // Image data start address
 */
     for(y = 0; y < 240; y++)
     {
@@ -144,11 +144,11 @@ static u8 BmpSave(u16 FileNo)
             Set_Posi(x, y);
             ColorH = Read_Pixel();
 
-            //BRG565转BGR555;
+            //BRG565Convert to BGR555;
             Tmp = ColorH;
             ColorH  = (ColorH>>1)&0xFFE0;
             ColorH |= (Tmp & 0x1F);
-            //BGR555z转RGB555
+            //BGR555zConvert to RGB555
             Tmp = ColorH;
             ColorH = ((ColorH&0x7c00)>>10)|(Tmp & 0x03E0);
             ColorH |=  (Tmp & 0x1F)<<10;
@@ -166,8 +166,8 @@ static u8 BmpSave(u16 FileNo)
             if(i >= length)
             {
                 i = 0;
-                if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;   // 写入数据
-                if(l == 0) PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (k++ >> 1) & 3); // 进度指示
+                if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;   // Write data
+                if(l == 0) PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (k++ >> 1) & 3); // Progress indicator
                 l++;
                 if(l >= 2) l = 0;
             }
@@ -179,8 +179,8 @@ static u8 BmpSave(u16 FileNo)
             if(i >= length)
             {
                 i = 0;
-                if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;   // 写入数据
-                if(l == 0) PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (k++ >> 1) & 3); // 进度指示
+                if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;   // Write data
+                if(l == 0) PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (k++ >> 1) & 3); // Progress indicator
                 l++;
                 if(l >= 2) l = 0;
             }
@@ -210,7 +210,7 @@ u8 Save_Bmp(u16 FileNo)
 }
 
 /*******************************************************************************
-Save_Csv: 保存采集数据缓存区为CSV格式    输入：文件编号     返回值：0x00=成功
+Save_Csv: Save the capture buffer as CSV    Input: file number     Return: 0x00=OK
 *******************************************************************************/
 static u8 CsvSave(s16 FileNo)
 {
@@ -234,7 +234,7 @@ static u8 CsvSave(s16 FileNo)
     if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return Rvalue;
 
 
-    memcpy(DiskBuf, "Time(nS), CH1, CH2, CH3, CH4,", 29);                // 标题栏
+    memcpy(DiskBuf, "Time(nS), CH1, CH2, CH3, CH4,", 29);                // Title bar
 
     k += 29;
     memcpy(&DiskBuf[k], "\r\n", 2);
@@ -247,7 +247,7 @@ static u8 CsvSave(s16 FileNo)
         {
             TransTime += TransformTime(i) * 10;
         }
-        memset(Num, 0, 12);                                              // 时间
+        memset(Num, 0, 12);                                              // Time
         v = TransTime;                                                   // at least 10 digits
         n = 0;
         do { tmp[n++] = '0' + (u8)(v % 10); v /= 10; } while(v || (n < 10));
@@ -260,22 +260,22 @@ static u8 CsvSave(s16 FileNo)
 
             if(k >= length)
             {
-                if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // 写入数据
-                PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // 进度指示
+                if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // Write data
+                PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // Progress indicator
                 k = 0;
             }
         }
         DiskBuf[k++] = 0x2c;                                             // ','
         if(k >= length)
         {
-            if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // 写入数据
-            PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // 进度指示
+            if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // Write data
+            PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // Progress indicator
             k = 0;
         }
 
         for(ch = 0; ch < 4; ch++)
         {        
-            memset(Num, 0, 12);                                              // CH1状态
+            memset(Num, 0, 12);                                              // CH1State
             Char2Hex(Num, (CH_Status >> ch) & 0x01);
             for(count = 0; count < 3; count++)
             {
@@ -284,42 +284,42 @@ static u8 CsvSave(s16 FileNo)
 
                 if(k >= length)
                 {
-                    if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // 写入数据
-                    PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // 进度指示
+                    if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // Write data
+                    PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // Progress indicator
                     k = 0;
                 }
             }
             DiskBuf[k++] = 0x2c;
             if(k >= length)
             {
-                if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // 写入数据
-                PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // 进度指示
+                if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // Write data
+                PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // Progress indicator
                 k = 0;
             }
         }
  
-        DiskBuf[k++] = 0x0d;                                             // 回车换行
+        DiskBuf[k++] = 0x0d;                                             // Carriage return, line feed
         if(k >= length)
         {
-            if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // 写入数据
-            PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // 进度指示
+            if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // Write data
+            PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // Progress indicator
             k = 0;
         }
         DiskBuf[k++] = 0x0a;
         if(k >= length)
         {
-            if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // 写入数据
-            PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // 进度指示
+            if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR; // Write data
+            PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);          // Progress indicator
             k = 0;
         }
-    }                                                                    // 循环结束
+    }                                                                    // End of loop
 
     if(k != 0)
     {
         memset(&DiskBuf[k], 0x20, (length - k));
         k = 0;
-        if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;     // 写入数据
-        PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);              // 进度指示
+        if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;     // Write data
+        PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);              // Progress indicator
     }
     if(CloseFile(DiskBuf, l * length, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
     if(gItemParam[SAVECSV] < 255) gItemParam[SAVECSV]++;
@@ -560,8 +560,8 @@ u8 Save_Dec(u16 FileNo)
 /*******************************************************************************
  * FunctionName : Load_File_Num
  * Description  : 
- * Param        : u8 Tpye 输入：文件类型    
- * Return       : u16 返回值：文件编号
+ * Param        : u8 Tpye Input: file type    
+ * Return       : u16 Return: file number
 *******************************************************************************/
 u16 Load_File_Num(u8 Tpye)
 {
@@ -618,7 +618,7 @@ u16 Load_File_Num(u8 Tpye)
 
 /*******************************************************************************
  * FunctionName : File_Num
- * Description  : 读取文件编号
+ * Description  : Read the file number
  * Param        : void 
 *******************************************************************************/
 void File_Num(void)
@@ -630,7 +630,7 @@ void File_Num(void)
 }
 /*******************************************************************************
  * FunctionName : PrintClk
- * Description  : 保存进度指示
+ * Description  : Save progress indicator
  * Param        : u16 x0 
  * Param        : u16 y0 
  * Param        : u8 Phase 
@@ -657,13 +657,13 @@ void PrintClk(u16 x0, u16 y0, u8 Phase)
             else            Set_Pixel(GRAY);
             Str >>= 1;
         }
-        Sx++;                 //显示位置水平方向+1
+        Sx++;                 //Move the display position +1 horizontally
     }
 }
 
 /*******************************************************************************
  * FunctionName : Clear_File_ICO
- * Description  : //清除保存过程图标
+ * Description  : //Clear the save progress icon
  * Param        : u16 x 
  * Param        : u16 y 
 *******************************************************************************/
@@ -673,17 +673,17 @@ void Clear_File_ICO(u16 x, u16 y)
 }
 /*******************************************************************************
  * FunctionName : DispFileInfo
- * Description  : 文件存储提示
+ * Description  : File save status text
  * Param        : u8 Info 
 *******************************************************************************/
 void DispFileInfo(u8 Info)
 {
     u8 FnNote[][5] = {
-        "O K",          /*"文件操作完成"   */
-        "Err",          /*"文件版本错误"   */
-        "Err",          /*"文件名不存在"   */
-        "Err",          /*"文件操作错误"   */
-        "Err",          /*"磁盘读写错误"   */
+        "O K",          /*"File operation done"   */
+        "Err",          /*"File version error"   */
+        "Err",          /*"File name does not exist"   */
+        "Err",          /*"File operation error"   */
+        "Err",          /*"Disk read/write error"   */
         "NoD",          /* SaveDec: no frame list for this decoder */
         "Opn",          /* SaveDec: file open failed */
         "Wrt",          /* SaveDec: write failed */
@@ -697,8 +697,8 @@ void DispFileInfo(u8 Info)
 }
 /*******************************************************************************
  * FunctionName : SaveParameter
- * Description  : 保存系统参数到内部Flash
- * Return       : 返回保存状态   
+ * Description  : Save system parameters to internal Flash
+ * Return       : Return the save status   
 *******************************************************************************/
 u8 SaveParameter(void)
 {
@@ -710,24 +710,24 @@ u8 SaveParameter(void)
     if(j == FLASH_COMPLETE)
     {
         ptr = (u16 *)&DiskBuf;
-        *ptr++ = 'L';                                              // 型号：LA104
+        *ptr++ = 'L';                                              // Model: LA104
         *ptr++ = 'A';
         *ptr++ = '1';
         *ptr++ = '0';
         *ptr++ = '4';
-        *ptr++ = 0x0102;                                           // 版本号：V1.00
-        *ptr++ = Menu.index;                                       // 当前菜单选项
-        for(i = 0; i < MENU_NUM; i++) *ptr++ = gItemIndexNum[i];             // 当前项目选项
-        for(i = 0; i < IN_TYPE_NUM; i++) *ptr++ = gInSubIndexNum[IN_TYPE][i];   // 当前In子项目选项
-        for(i = 0; i < OUT_TYPE_NUM; i++) *ptr++ = gOutSubIndexNum[OUT_TYPE][i]; // 当前Out子项目选项
-        for(i = 0; i < PARAM_NUM; i++) *ptr++ = gItemParam[i];               // 全部项目参数
+        *ptr++ = 0x0102;                                           // Version: V1.00
+        *ptr++ = Menu.index;                                       // Current menu option
+        for(i = 0; i < MENU_NUM; i++) *ptr++ = gItemIndexNum[i];             // Current item option
+        for(i = 0; i < IN_TYPE_NUM; i++) *ptr++ = gInSubIndexNum[IN_TYPE][i];   // Current In subitem option
+        for(i = 0; i < OUT_TYPE_NUM; i++) *ptr++ = gOutSubIndexNum[OUT_TYPE][i]; // Current Out subitem option
+        for(i = 0; i < PARAM_NUM; i++) *ptr++ = gItemParam[i];               // All item parameters
         for(i = 0; i < IN_TYPE_NUM; i++)
         {
-            for(k = 0; k < SUB_NUM; k++) *ptr++ = gInputSubParam[i][k];      // input子项目参数
+            for(k = 0; k < SUB_NUM; k++) *ptr++ = gInputSubParam[i][k];      // inputSubitem parameters
         }
         for(i = 0; i < OUT_TYPE_NUM; i++)
         {
-            for(k = 0; k < SUB_NUM; k++) *ptr++ = gOutSubParam[i][k];        // input子项目参数
+            for(k = 0; k < SUB_NUM; k++) *ptr++ = gOutSubParam[i][k];        // inputSubitem parameters
         }
         *ptr++ = 0xaa55;
         ptr = (u16 *)&DiskBuf;
@@ -747,8 +747,8 @@ u8 SaveParameter(void)
 
 /*******************************************************************************
  * FunctionName : ReadParameter
- * Description  : 从内部Flash读取系统参数
- * Return       : 返回读取状态：0失败，1成功    
+ * Description  : Read system parameters from internal Flash
+ * Return       : Return the read status: 0 fail, 1 success    
 *******************************************************************************/
 u8 ReadParameter(void)
 {
@@ -762,17 +762,17 @@ u8 ReadParameter(void)
     if(*ptr++ != '4') return 0;
     if(*ptr++ != 0x0102) return 0;
     Menu.index = *ptr++;
-    for(i = 0; i < MENU_NUM; i++) gItemIndexNum[i] = *ptr++;             // 当前项目选项
-    for(i = 0; i < IN_TYPE_NUM; i++) gInSubIndexNum[IN_TYPE][i] = *ptr++;   // 当前子项目选项
-    for(i = 0; i < OUT_TYPE_NUM; i++) gOutSubIndexNum[OUT_TYPE][i] = *ptr++; // 当前子项目选项
-    for(i = 0; i < PARAM_NUM; i++) gItemParam[i] = *ptr++;               // 全部项目参数
+    for(i = 0; i < MENU_NUM; i++) gItemIndexNum[i] = *ptr++;             // Current item option
+    for(i = 0; i < IN_TYPE_NUM; i++) gInSubIndexNum[IN_TYPE][i] = *ptr++;   // Current subitem option
+    for(i = 0; i < OUT_TYPE_NUM; i++) gOutSubIndexNum[OUT_TYPE][i] = *ptr++; // Current subitem option
+    for(i = 0; i < PARAM_NUM; i++) gItemParam[i] = *ptr++;               // All item parameters
     for(i = 0; i < IN_TYPE_NUM; i++)
     {
-        for(j = 0; j < SUB_NUM; j++) gInputSubParam[i][j] = *ptr++;      // input子项目参数
+        for(j = 0; j < SUB_NUM; j++) gInputSubParam[i][j] = *ptr++;      // inputSubitem parameters
     }
     for(i = 0; i < OUT_TYPE_NUM; i++)
     {
-        for(j = 0; j < SUB_NUM; j++) gOutSubParam[i][j] = *ptr++;        // output子项目参数
+        for(j = 0; j < SUB_NUM; j++) gOutSubParam[i][j] = *ptr++;        // outputSubitem parameters
     }
 
     return  1;
@@ -780,7 +780,7 @@ u8 ReadParameter(void)
 
 /*******************************************************************************
  * FunctionName : RestoreParameter
- * Description  : 还原默认设置参数
+ * Description  : Restore the default settings
 *******************************************************************************/
 u8 RestoreParameter(void)
 {
@@ -790,10 +790,10 @@ u8 RestoreParameter(void)
     Item.flag = 0;
     Menu.index = 0;
     Item.index = 0;
-    for(i = 0; i < MENU_NUM; i++) gItemIndexNum[i] = gItemIndexNumBackup[i]; // 当前项目选项
-    for(i = 0; i < IN_TYPE_NUM; i++) gInSubIndexNum[IN_TYPE][i] = gInSubIndexNumBackup[IN_TYPE][i];     // 当前子项目选项
-    for(i = 0; i < OUT_TYPE_NUM; i++) gOutSubIndexNum[OUT_TYPE][i] = gOutSubIndexNumBackup[OUT_TYPE][i]; // 当前子项目选项
-    for(i = 0; i < PARAM_NUM; i++) gItemParam[i] = gItemParamBackup[i];      // 全部项目参数
+    for(i = 0; i < MENU_NUM; i++) gItemIndexNum[i] = gItemIndexNumBackup[i]; // Current item option
+    for(i = 0; i < IN_TYPE_NUM; i++) gInSubIndexNum[IN_TYPE][i] = gInSubIndexNumBackup[IN_TYPE][i];     // Current subitem option
+    for(i = 0; i < OUT_TYPE_NUM; i++) gOutSubIndexNum[OUT_TYPE][i] = gOutSubIndexNumBackup[OUT_TYPE][i]; // Current subitem option
+    for(i = 0; i < PARAM_NUM; i++) gItemParam[i] = gItemParamBackup[i];      // All item parameters
     for(i = 0; i < IN_TYPE_NUM; i++)
     {
         for(j = 0; j < SUB_NUM; j++) gInputSubParam[i][j] = gInputSubParamBackup[i][j];

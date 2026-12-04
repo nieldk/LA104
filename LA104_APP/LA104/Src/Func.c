@@ -10,7 +10,7 @@
 
 /*******************************************************************************
  * FunctionName : Rev16
- * Description  : 16 bites 大端模式数据转换为小端模式
+ * Description  : 16 bites Convert big-endian data to little-endian
  * Param        : u16* pBuf 
 *******************************************************************************/
 void Rev16(u16 *pBuf)
@@ -22,7 +22,7 @@ void Rev16(u16 *pBuf)
 
 /*******************************************************************************
  * FunctionName : Rev32
- * Description  : 32 bites 大端模式数据转换为小端模式
+ * Description  : 32 bites Convert big-endian data to little-endian
  * Param        : u32* pBuf 
 *******************************************************************************/
 void Rev32(u32 *pBuf)
@@ -34,7 +34,7 @@ void Rev32(u32 *pBuf)
 
 /*******************************************************************************
  * FunctionName : Power
- * Description  : 计算 x 的 y 次方
+ * Description  : Compute x to the power of y
  * Param        : u8 x 
  * Param        : u8 y 
  * Return       : u32   
@@ -50,7 +50,7 @@ u32 Power(u8 x, u8 y)
 
 /*******************************************************************************
  * FunctionName : Exp
- * Description  : 计算 10 的 x 次方
+ * Description  : Compute 10 to the power of x
  * Param        : u8 x 
  * Return       : u32   
 *******************************************************************************/
@@ -64,7 +64,7 @@ u32 Exp(u8 x)
 
 /*******************************************************************************
  * FunctionName : SeekStr
- * Description  : 在数据区中查找第 Idx 个字符串的起始地址
+ * Description  : Find the start address of the Idx-th string in the data area
  * Param        : u8* ptr 
  * Param        : u8 Idx 
  * Return       : u8*   
@@ -77,7 +77,7 @@ u8* SeekStr(u8 *ptr, u8 Idx)
 
 /*******************************************************************************
  * FunctionName : Value2Str
- * Description  : 32位数转e位有效数字符串 + 量纲字符串（结构为Unit[][6]）+  模式
+ * Description  : 32-bit number to e significant digits string + unit string (structure Unit[][6]) + mode
  * Param        : u8* p 
  * Param        : s32 n 
  * Param        : uc8* pUnit 
@@ -98,21 +98,21 @@ void Value2Str(u8 *p, s32 n, uc8 *pUnit, s8 e, u8 Mode)
     } 
 //  else *p++ = ' ';
  
-    while (m >= 10)               // 计算 n 的有效位数 i
+    while (m >= 10)               // Compute the significant digits i of n
     {m /= 10; i++;} 
     if ((i % 3 == 2) && (e == 2)) e++;
     m = n; i = 0;
     while (m >= 10)
     {
         m /= 10;
-        if (++i > e) c *= 10;     // n 的有效位数 i 大于e则计算四舍五入值
+        if (++i > e) c *= 10;     // n has significant digits i > e: compute the rounding value
     }
-    if (i >= e) n += c;           // n 加上四舍五入值
+    if (i >= e) n += c;           // n Add the rounding value
     m = n; i = 0;
-    while (m >= 10)               // 重新计算 n 的有效位数 i
+    while (m >= 10)               // Recompute the significant digits i of n
     {m /= 10; i++;}
 
-    m = i / 3;                    // 计算量纲单位取值偏移量
+    m = i / 3;                    // Compute the unit offset value
     while (e--)
     {
         *p++ = '0' + n / Exp(i);
@@ -125,12 +125,12 @@ void Value2Str(u8 *p, s32 n, uc8 *pUnit, s8 e, u8 Mode)
     {
         *p++ = *pUnit;
     }
-    while (*pUnit++);             // 加上量纲字符字符串
+    while (*pUnit++);             // Append the unit string
 }
 
 /*******************************************************************************
  * FunctionName : u32ToStr_Unit
- * Description  : 32位数转e位有效数字符串 + 量纲字符串（结构为Unit[][6]）+  模式
+ * Description  : 32-bit number to e significant digits string + unit string (structure Unit[][6]) + mode
  * Param        : u8* p 
  * Param        : u32 n 
  * Param        : uc8* pUnit 
@@ -141,21 +141,21 @@ void u32ToStr_Unit(u8 *p, u32 n, uc8 *pUnit, s8 e)
     s16 i = 0;
     u32 m = n, c = 5;
 
-    while (m >= 10)               // 计算 n 的有效位数 i
+    while (m >= 10)               // Compute the significant digits i of n
     {m /= 10; i++;} 
     if ((i % 3 == 2) && (e == 2)) e++;
     m = n; i = 0;
     while (m >= 10)
     {
         m /= 10;
-        if (++i > e) c *= 10;     // n 的有效位数 i 大于e则计算四舍五入值
+        if (++i > e) c *= 10;     // n has significant digits i > e: compute the rounding value
     }
-    if (i >= e) n += c;           // n 加上四舍五入值
+    if (i >= e) n += c;           // n Add the rounding value
     m = n; i = 0;
-    while (m >= 10)               // 重新计算 n 的有效位数 i
+    while (m >= 10)               // Recompute the significant digits i of n
     {m /= 10; i++;}
 
-    m = i / 3;                    // 计算量纲单位取值偏移量
+    m = i / 3;                    // Compute the unit offset value
     while (e--)
     {
         *p++ = '0' + n / Exp(i);
@@ -168,7 +168,7 @@ void u32ToStr_Unit(u8 *p, u32 n, uc8 *pUnit, s8 e)
     {
         *p++ = *pUnit;
     }
-    while (*pUnit++);             // 加上量纲字符字符串
+    while (*pUnit++);             // Append the unit string
 }
 
 /*******************************************************************************
@@ -200,21 +200,21 @@ void u64ToStr_Unit(u8 *p, u64 n, uc8 *pUnit, s8 e, u8 Mode)
     }                         
 */
 
-    while (m >= 10)               // 计算 n 的有效位数 i
+    while (m >= 10)               // Compute the significant digits i of n
     {m /= 10; i++;} 
     if ((i % 3 == 2) && (e == 2)) e++;
     m = n; i = 0;
     while (m >= 10)
     {
         m /= 10;
-        if (++i > e) c *= 10;     // n 的有效位数 i 大于e则计算四舍五入值
+        if (++i > e) c *= 10;     // n has significant digits i > e: compute the rounding value
     }
-    if (i >= e) n += c;           // n 加上四舍五入值
+    if (i >= e) n += c;           // n Add the rounding value
     m = n; i = 0;
-    while (m >= 10)               // 重新计算 n 的有效位数 i
+    while (m >= 10)               // Recompute the significant digits i of n
     {m /= 10; i++;}
 
-    m = i / 3;                    // 计算量纲单位取值偏移量
+    m = i / 3;                    // Compute the unit offset value
     while (e--)
     {
         *p++ = '0' + n / Exp(i);
@@ -227,11 +227,11 @@ void u64ToStr_Unit(u8 *p, u64 n, uc8 *pUnit, s8 e, u8 Mode)
     {
         *p++ = *pUnit;
     }
-    while (*pUnit++);             // 加上量纲字符字符串
+    while (*pUnit++);             // Append the unit string
 }
 /*******************************************************************************
  * FunctionName : ValuedivTen2Str
- * Description  : 除以10后，转换为1位有效数字
+ * Description  : After dividing by 10, convert to 1 significant digit
  * Param        : u8* p 
  * Param        : u16 n 
 *******************************************************************************/
@@ -241,7 +241,7 @@ void ValuedivTen2Str(u8 *p, u16 n)
     u16 m = 0;
 
     m = n;
-    while (m >= 10)               // 计算 n 的有效位数 i
+    while (m >= 10)               // Compute the significant digits i of n
     {m /= 10; i++;}
 
     if (i == 0)
@@ -275,22 +275,22 @@ u8 Str2Byte(u8 x, u8 y)
     uc8 Hexcode[17] = "0123456789ABCDEF";
     u8 i, Temp = 0;
 
-    if (x >= 'a' && x <= 'z')  x -= 32;       // 小写改大写
-    if (y >= 'a' && y <= 'z')  y -= 32;       // 小写改大写
+    if (x >= 'a' && x <= 'z')  x -= 32;       // Lower case to upper case
+    if (y >= 'a' && y <= 'z')  y -= 32;       // Lower case to upper case
     for (i = 0; i < 16; i++)
     {
-        if (Hexcode[i] == x)  Temp += i * 16; // 将字符转为高4位十六进制数值
+        if (Hexcode[i] == x)  Temp += i * 16; // Convert the character to a high-nibble hex value
     }
     for (i = 0; i < 16; i++)
     {
-        if (Hexcode[i] == y)  Temp += i;      // 将字符转为低4位十六进制数值
+        if (Hexcode[i] == y)  Temp += i;      // Convert the character to a low-nibble hex value
     }
     return Temp;
 }
 
 /*******************************************************************************
  * FunctionName : Char2Str
- * Description  : 1byte转换为ascii
+ * Description  : 1byteConvert to ascii
  * Param        : u8* p 
  * Param        : u8 n 
 *******************************************************************************/
@@ -303,7 +303,7 @@ void Char2Str(u8 *p, u8 n)
 }
 /*******************************************************************************
  * FunctionName : u16ToDec4Str
- * Description  : 无符号16位二进制数转4位十进制字符串，有效数字前填空格
+ * Description  : Unsigned 16-bit binary to 4-digit decimal string, padded with spaces before the significant digits
  * Param        : u8* p 
  * Param        : u16 n 
 *******************************************************************************/
@@ -339,7 +339,7 @@ void u16ToDec4Str(u8 *p, u16 n)
 
 /*******************************************************************************
  * FunctionName : u16ToDec5Str
- * Description  : 无符号16位二进制数转5位十进制字符串
+ * Description  : Unsigned 16-bit binary to 5-digit decimal string
  * Param        : u8* p 
  * Param        : u16 n 
 *******************************************************************************/
@@ -384,7 +384,7 @@ void u32ToDecStr(u8 *p, u32 n)
 }
 /*******************************************************************************
  * FunctionName : s16ToDec5Str
- * Description  : 有符号16位二进制数转5位十进制字符串
+ * Description  : Signed 16-bit binary to 5-digit decimal string
  * Param        : u8* p 
  * Param        : s16 n 
 *******************************************************************************/

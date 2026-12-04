@@ -1,23 +1,23 @@
 /**********************(C) COPYRIGHT 2017 e-Design Co.,Ltd.*********************
  * FileName    : Analyze.c
- * Description : 协议分析
+ * Description : Protocol analysis
  * Author      : SNAKE 
  * History     :
 *******************************************************************************/
 #include "MyDefine.h"
 
 u8  AnalyzeBuf[RECORD_DEPTH*2];
-//            [0]:记录位置
-//            [1]:MOSI分析数据
-//            [2]:MISO分析数据
+//            [0]:Record position
+//            [1]:MOSIAnalysis data
+//            [2]:MISOAnalysis data
 
-uc16 BaudRate[12] = { 48, 96, 144, 192, 384, 560, 576, 1152, 2304, 2500, 4608, 9216 }; // 缩小100倍的数据
+uc16 BaudRate[12] = { 48, 96, 144, 192, 384, 560, 576, 1152, 2304, 2500, 4608, 9216 }; // Data scaled down 100 times
 u32  AnalyzeTime[RECORD_DEPTH/2];
 
 /*******************************************************************************
  * FunctionName : AnalyzeFrame
- * Description  : 协议分析数据框架
- * Param        : u8 Type  协议类型
+ * Description  : Protocol analysis data frame
+ * Param        : u8 Type  Protocol type
 *******************************************************************************/
 void AnalyzeFrame(u8 Type)
 {
@@ -52,7 +52,7 @@ void AnalyzeFrame(u8 Type)
 
 /*******************************************************************************
  * FunctionName : Show_AnalyzeData
- * Description  : 显示协议分析数据
+ * Description  : Show protocol analysis data
  * Param        : u8 Type 
 *******************************************************************************/
 void Show_AnalyzeData(u8 Type)

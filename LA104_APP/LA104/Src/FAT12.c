@@ -1,6 +1,6 @@
 /**********************(C) COPYRIGHT 2017 e-Design Co.,Ltd.*********************
  * FileName    : FAT12.c
- * Description : 文件管理系统
+ * Description : File management system
  * Author      : SNAKE 
  * History     :
 *******************************************************************************/
@@ -13,14 +13,14 @@
 
 typedef struct
 {
-    u32 FAT1_BASE;          // FAT1区开始地址
-    u32 FAT2_BASE;          // FAT2区开始地址
-    u32 ROOT_BASE;          // 根目录开始地址
-    u32 FILE_BASE;          // 文件区开始地址
+    u32 FAT1_BASE;          // FAT1Area start address
+    u32 FAT2_BASE;          // FAT2Area start address
+    u32 ROOT_BASE;          // Root directory start address
+    u32 FILE_BASE;          // File area start address
     u32 FAT_LEN;
-    u32 SEC_LEN;            // 扇区长度
-    u32 FAT_END;            // 链接结束
-    u8  FAT1_SEC;           // FAT1扇区数
+    u32 SEC_LEN;            // Sector length
+    u32 FAT_END;            // End of chain
+    u8  FAT1_SEC;           // FAT1Sector count
     u8  FAT2_SEC;
 }FAT_InitTypeDef;
 
@@ -45,7 +45,7 @@ int Init_Fat_Value(void)
 
 /*******************************************************************************
  * FunctionName : ReadDiskData
- * Description  : 读磁盘页面(256 Bytes)  包含USB读写冲突后重读
+ * Description  : Read a disk page (256 Bytes), re-read after a USB read/write conflict
  * Param        : u8* pBuffer 
  * Param        : u32 ReadAddr 
  * Param        : u16 Lenght 
@@ -59,14 +59,14 @@ u8 ReadDiskData(u8 *pBuffer, u32 ReadAddr, u16 Lenght)
     {
         Clash = 0;
         ExtFlashDataRd(pBuffer, ReadAddr, Lenght);
-        if (n++ > 6) return SEC_ERR;     // 超时出错返回
-        if (Clash == 0) return OK;       // 无冲突产生则返回
+        if (n++ > 6) return SEC_ERR;     // Return on timeout error
+        if (Clash == 0) return OK;       // Return if no conflict occurred
     }
 }
 
 /*******************************************************************************
  * FunctionName : ProgDiskPage
- * Description  : 写磁盘页面(256 Bytes)  包含USB读写冲突后重写
+ * Description  : Write a disk page (256 Bytes), rewrite after a USB read/write conflict
  * Param        : u8* pBuffer 
  * Param        : u32 ProgAddr 
  * Return       : u8   
@@ -79,14 +79,14 @@ u8 ProgDiskPage(u8 *pBuffer, u32 ProgAddr)
     {
         Clash = 0;
         ExtFlashSecWr(pBuffer, ProgAddr);
-        if (n++ > 6) return SEC_ERR;     // 超时出错返回
-        if (Clash == 0) return OK;       // 无冲突产生则返回
+        if (n++ > 6) return SEC_ERR;     // Return on timeout error
+        if (Clash == 0) return OK;       // Return if no conflict occurred
     }
 }
 
 /*******************************************************************************
  * FunctionName : NextCluster
- * Description  : 查找下一个链接簇号后返回，当前簇号保存在指针+1的位置
+ * Description  : Find the next linked cluster number and return, the current cluster number is saved at pointer+1
  * Param        : u16* pCluster 
  * Return       : u8   
 *******************************************************************************/
@@ -97,18 +97,18 @@ u8 NextCluster(u16 *pCluster)
 
     Addr = FAT_V.FAT1_BASE + (*pCluster + *pCluster / 2);
 
-    *(pCluster + 1) = *pCluster;                                   // 保存前一个簇号
+    *(pCluster + 1) = *pCluster;                                   // Save the previous cluster number
     *pCluster = 0;
     if ((*(pCluster + 1) >= FAT_V.FAT_END) || (*(pCluster + 1) < 2)) return SEC_ERR;
     if (ReadDiskData((u8 *)&FatNum, Addr, 2) != OK) return SEC_ERR;
-    *pCluster = (*(pCluster + 1) & 1) ? (FatNum >> 4) : (FatNum & 0xFFF); //指向下一个簇号
+    *pCluster = (*(pCluster + 1) & 1) ? (FatNum >> 4) : (FatNum & 0xFFF); //Point to the next cluster number
     return OK;
 }
 
 /*******************************************************************************
  * FunctionName : ReadFileSec
- * Description  : 读文件扇区(512 Bytes), 返回时指针指向下一个簇号， 
- *                当前簇号保存在指针+1的位置
+ * Description  : Read a file sector (512 Bytes), on return the pointer points to the next cluster number, 
+ *                the current cluster number is saved at pointer+1
  * Param        : u8* pBuffer 
  * Param        : u16* pCluster 
  * Return       : u8   
@@ -118,13 +118,13 @@ u8 ReadFileSec(u8 *pBuffer, u16 *pCluster)
     u32 ReadAddr = FAT_V.FILE_BASE + FAT_V.SEC_LEN * (*pCluster - 2);
 
     if (ReadDiskData(pBuffer, ReadAddr, FAT_V.SEC_LEN) != OK) return SEC_ERR;
-    if (NextCluster(pCluster) != 0) return FAT_ERR;                 // 取下一个簇号
+    if (NextCluster(pCluster) != 0) return FAT_ERR;                 // Get the next cluster number
     return OK;
 }
 
 /*******************************************************************************
  * FunctionName : ProgFileSec
- * Description  : 写文件扇区(512/4096 Bytes)，填写当前FAT表及返回查找到的下一个簇号
+ * Description  : Write a file sector (512/4096 Bytes), fill in the current FAT table and return the next cluster number found
  * Param        : u8* pBuffer 
  * Param        : u16* pCluster 
  * Return       : u8   
@@ -135,7 +135,7 @@ u8 ProgFileSec(u8 *pBuffer, u16 *pCluster)
     u32 ProgAddr = FAT_V.FILE_BASE + FAT_V.SEC_LEN * (*pCluster - 2);
     if (ProgDiskPage(pBuffer, ProgAddr) != OK) return SEC_ERR;
 
-    if (NextCluster(pCluster) != 0) return FAT_ERR;                 // 取下一个簇号
+    if (NextCluster(pCluster) != 0) return FAT_ERR;                 // Get the next cluster number
     Tmp = *(pCluster + 1);
     if (*pCluster == 0)
     {
@@ -148,7 +148,7 @@ u8 ProgFileSec(u8 *pBuffer, u16 *pCluster)
 
 /*******************************************************************************
  * FunctionName : SeekBlank
- * Description  : 查找空闲簇号，返回时指针指向下一个空闲簇号，当前簇号保存在指针+1的位置
+ * Description  : Find a free cluster number, on return the pointer points to the next free cluster number, the current cluster number is saved at pointer+1
  * Param        : u8* pBuffer 
  * Param        : u16* pCluster 
  * Return       : u8   
@@ -159,7 +159,7 @@ u8 SeekBlank(u8 *pBuffer, u16 *pCluster)
     u8   Buffer[2];
     u8   Tmp_Flag = 1;
 
-    *(pCluster + 1) = *pCluster;                                    // 保存当前簇号
+    *(pCluster + 1) = *pCluster;                                    // Save the current cluster number
 
     for (*pCluster = 0; (*pCluster) < 4095; (*pCluster)++)
     {
@@ -182,8 +182,8 @@ u8 SeekBlank(u8 *pBuffer, u16 *pCluster)
 
 /*******************************************************************************
  * FunctionName : SetCluster
- * Description  : 将下一簇号写入FAT表当前簇链接位，返回时指针指向下一簇号， 
- *                指针+1为当前簇号
+ * Description  : Write the next cluster number into the current cluster link of the FAT, on return the pointer points to the next cluster number, 
+ *                pointer+1 is the current cluster number
  * Param        : u8* pBuffer 
  * Param        : u16* pCluster 
  * Return       : u8   
@@ -193,8 +193,8 @@ u8 SetCluster(u8 *pBuffer, u16 *pCluster)
     u16  Offset, i, k;
     u32  SecAddr;
 
-    i = *(pCluster + 1);                  // 提取原当前簇号
-    k = *pCluster;                        // 提取下一簇号
+    i = *(pCluster + 1);                  // Fetch the original current cluster number
+    k = *pCluster;                        // Fetch the next cluster number
     Offset = i + i / 2;
     SecAddr = FAT_V.FAT1_BASE + (Offset & 0xF000);
     Offset &= 0x0FFF;
@@ -215,8 +215,8 @@ u8 SetCluster(u8 *pBuffer, u16 *pCluster)
 
 /*******************************************************************************
  * FunctionName : OpenFileRd
- * Description  : 读模式打开文件：返回文件第一个簇号及目录项地址 
- *                或 0簇号及第一个空白目录项地址
+ * Description  : Open a file in read mode: return the first cluster number of the file and the directory entry address 
+ *                or cluster 0 and the first blank directory entry address
  * Param        : u8* pBuffer 
  * Param        : u8* pFileName 
  * Param        : u16* pCluster 
@@ -238,12 +238,12 @@ u8 OpenFileRd(u8 *pBuffer, u8 *pFileName, u16 *pCluster, u32 *pDirAddr)
                 if (pBuffer[n + i] != 0)
                 {
                     if (pBuffer[n + i] != pFileName[i]) break;
-                    if (i == 10)                                  // 找到文件名
+                    if (i == 10)                                  // File name found
                     {
-                        *pCluster = *(u16 *)(pBuffer + n + 0x1A); // 文件第一个簇号
+                        *pCluster = *(u16 *)(pBuffer + n + 0x1A); // First cluster number of the file
                         return OK;
                     }
-                } else return NEW;               // 遇到第一个空白目录项后返回
+                } else return NEW;               // Return on the first blank directory entry
             }
             *pDirAddr += 32;
         }
@@ -253,7 +253,7 @@ u8 OpenFileRd(u8 *pBuffer, u8 *pFileName, u16 *pCluster, u32 *pDirAddr)
 
 /*******************************************************************************
  * FunctionName : OpenFileWr
- * Description  : 写模式打开文件：返回文件第一个簇号及目录项地址
+ * Description  : Open a file in write mode: return the first cluster number of the file and the directory entry address
  * Param        : u8* pBuffer 
  * Param        : u8* pFileName 
  * Param        : u16* pCluster 
@@ -266,13 +266,13 @@ u8 OpenFileWr(u8 *pBuffer, u8 *pFileName, u16 *pCluster, u32 *pDirAddr)
 
     i = OpenFileRd(pBuffer, pFileName, pCluster, pDirAddr);
     if (i != NEW) return i;
-    else                                                     // 当前项为空白目录项
+    else                                                     // The current entry is a blank directory entry
     {
-        if (SeekBlank(pBuffer, pCluster) != OK) return OVER; // 若FAT表满返回
+        if (SeekBlank(pBuffer, pCluster) != OK) return OVER; // Return if the FAT is full
         n = *pDirAddr & 0xFFF;
         offset = *pDirAddr - n;
         if (ReadDiskData(pBuffer, offset, FAT_V.SEC_LEN) != OK) return SEC_ERR;
-        for (i = 0; i < 11; i++) pBuffer[n + i] = pFileName[i]; // 创建新目录项offset +
+        for (i = 0; i < 11; i++) pBuffer[n + i] = pFileName[i]; // Create a new directory entry offset +
         *(u16 *)(pBuffer + n + 0x1A) = *pCluster;
         if (ProgDiskPage(pBuffer, offset) != OK) return SEC_ERR;
         return OK;
@@ -281,8 +281,8 @@ u8 OpenFileWr(u8 *pBuffer, u8 *pFileName, u16 *pCluster, u32 *pDirAddr)
 
 /*******************************************************************************
  * FunctionName : CloseFile
- * Description  : 关闭文件，将结束符写入FAT表， 
- *                将文件长度写入目录项，复制FAT1到FAT2
+ * Description  : Close the file, write the end marker into the FAT, 
+ *                write the file length into the directory entry, copy FAT1 to FAT2
  * Param        : u8* pBuffer 
  * Param        : u32 Lenght 
  * Param        : u16* pCluster 

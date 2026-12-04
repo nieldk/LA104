@@ -40,8 +40,8 @@
 void Disk_SecWr(u8 *pBuf, u32 DiskAddr);
 void Disk_SecRd(u8 *pBuf, u32 DiskAddr);
 u8   Char2Nib(u8 x);
-u8   *SecBuf, *Var, *Data;   u32 *V32; // 磁盘工作区指针
-u8   DiskBuf[SECTOR_SIZE+32+28];       // USB 磁盘工作数据区
+u8   *SecBuf, *Var, *Data;   u32 *V32; // Disk work area pointer
+u8   DiskBuf[SECTOR_SIZE+32+28];       // USB Disk work data area
 
 
 /*******************************************************************************
@@ -171,7 +171,7 @@ void Write_Memory(u32 WrOffset, u32 WrLength)
 
 /*******************************************************************************
  * FunctionName : USB_Connect
- * Description  : USB连接控制
+ * Description  : USBLink control
  * Param        : u8 Status  ENBL/DSBL
 *******************************************************************************/
 void USB_Connect(u8 Status)

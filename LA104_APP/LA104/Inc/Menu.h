@@ -18,7 +18,7 @@
 #define   MEASURE_Y       20
 #define   MENU_Y          70
 #define   SCALE_Y         0
-#define   TITLE_CNT       4     //0-4¼´ÊÇÎª5
+#define   TITLE_CNT       4     //0-4i.e. 5 items
 #define   LEN             9
 
 #define   RULE_X          41
