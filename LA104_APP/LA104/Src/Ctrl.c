@@ -941,6 +941,23 @@ void ShutdownTest(void)
   
 }
 
+// Wait for K3/K4, K1+K4 still takes a screenshot
+static void WaitBack(void)
+{
+  gKeyActv = 0;
+  while ((*(volatile u16 *)&gKeyActv & (K3_ACTp | K4_ACTp)) == 0)
+  {
+    if ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) == (K1_HOLD | K4_HOLD))
+    {
+      ShortcutBMP();
+      while (~__Bios(KEYnDEV, BITMAP) & KEYSBIT);       // release, so K4 does not exit
+      gKeyActv = 0;
+    }
+  }
+  gKeyActv = 0;
+}
+
+
 /*******************************************************************************
 * FunctionName : AboutStr
 * Description  : Copy a BIOS info string (max 20 chars) to Dst, "?" if invalid
@@ -1013,9 +1030,7 @@ void ShowAbout(void)
   Set_Color(DAR, GRAY);
   Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back");
 
-  gKeyActv = 0;
-  while ((*(volatile u16 *)&gKeyActv & (K3_ACTp | K4_ACTp)) == 0);
-  gKeyActv = 0;
+  WaitBack();
 }
 
 /*******************************************************************************
@@ -1061,9 +1076,7 @@ void ShowSysInfo(void)
   Set_Color(DAR, GRAY);
   Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back");
 
-  gKeyActv = 0;
-  while ((*(volatile u16 *)&gKeyActv & (K3_ACTp | K4_ACTp)) == 0);
-  gKeyActv = 0;
+  WaitBack();
 }
 
 #define PG_DEMCR     (*(volatile u32 *)0xE000EDFC)
