@@ -111,7 +111,7 @@ Setting menu, item About. Shows author, web, code and donation link, hardware in
 
 ### SysInfo
 
-Setting menu, last item (SysInfo). Shows product number, vendor string, license state, LCD and FPGA model, USB disk spec and capacity, MCU flash size, the MCU unique ID and external power. K3 or K4 returns.
+Setting menu, last item (SysInfo). Shows product number, vendor string, license state, LCD and FPGA model, USB disk spec and capacity, MCU flash size, the MCU unique ID, external power and the FPGA clock path (MCO, PA8, TIM1 registers, core clock). K3 or K4 returns.
 
 ## Notes for use
 

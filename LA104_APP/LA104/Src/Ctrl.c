@@ -1078,6 +1078,28 @@ void ShowSysInfo(void)
   AboutLine(9, "UID      ", n);
   AboutLine(10, "Ext power", (u8 *)(__Bios(PWRCTRL, VIN_ST) ? "yes" : "no"));
 
+  // FPGA clock path: PA8 is the FPGA clock input
+  {
+    static const char *mco[8] = { "off", "off", "off", "off", "SYSCLK", "HSI", "HSE", "PLL/2" };
+    static const char *pin[4] = { "out PP", "out OD", "AF PP", "AF OD" };
+    static const char *inp[4] = { "analog", "float in", "pull in", "reserved" };
+    static const u8    spd[4] = { 0, 10, 2, 50 };
+    u8 nib = (u8)(GPIOA->CRH & 0xF);
+
+    AboutLine(11, "MCO out  ", (u8 *)mco[(RCC->CFGR >> 24) & 7]);
+    if (nib & 3) sprintf((char *)n, "%s %uM", pin[nib >> 2], spd[nib & 3]);
+    else         sprintf((char *)n, "%s", inp[nib >> 2]);
+    AboutLine(12, "PA8 mode ", n);
+    sprintf((char *)n, "%s ARR %u PSC %u CCR1 %u", (TIM1->CR1 & 1) ? "run" : "off",
+            (u16)TIM1->ARR, (u16)TIM1->PSC, (u16)TIM1->CCR1);
+    AboutLine(13, "TIM1     ", n);
+    sprintf((char *)n, "CCMR1 %04X CCER %04X", (u16)TIM1->CCMR1, (u16)TIM1->CCER);
+    AboutLine(14, "TIM1 reg ", n);
+    sprintf((char *)n, "%lu MHz BDTR %04X", (unsigned long)(SystemCoreClock / 1000000),
+            (u16)TIM1->BDTR);
+    AboutLine(15, "Core clk ", n);
+  }
+
   Set_Color(DAR, GRAY);
   Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back");
 
