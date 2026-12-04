@@ -7,6 +7,7 @@
 #include "MyDefine.h"
 #include "Files.h"
 #include <stdlib.h>
+#include <stdio.h>
 #include "string.h"
 #include "STM32F10x.h"
 #include "stm32f10x_flash.h"
@@ -385,7 +386,7 @@ static u8 VcdSave(u16 FileNo)
     u8  pFileName[12] = "DATA    VCD";
     u16 pCluster[3];
     u32 pDirAddr[1];
-    u32 i, TransTime = 0;
+    u32 i, TransTime = 0, Len;
     u8  Cur, Last = 0, ch, Err = 0;
     u32 LastT = 0;
     u8  Id[4] = { 'a', 'b', 'c', 'd' };
@@ -445,6 +446,7 @@ static u8 VcdSave(u16 FileNo)
     }
     if(Err) return FILE_RW_ERR;
 
+    Len = (u32)gVl * 4096 + gVk;               // exact length, the padding stays outside
     if(gVk != 0)
     {
         memset(&DiskBuf[gVk], 0x20, 4096 - gVk);
@@ -452,7 +454,7 @@ static u8 VcdSave(u16 FileNo)
         if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;
         PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (gVl++ >> 1) & 3);
     }
-    if(CloseFile(DiskBuf, (u32)gVl * 4096, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
+    if(CloseFile(DiskBuf, Len, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
     if(gItemParam[SAVEVCD] < 255) gItemParam[SAVEVCD]++;
     return OK;
 }
@@ -463,6 +465,273 @@ u8 Save_Vcd(u16 FileNo)
 
     USB_Connect(DISABLE);
     r = VcdSave(FileNo);
+    USB_Connect(ENABLE);
+    return r;
+}
+
+/*******************************************************************************
+ * Save_Sr: sigrok session file for PulseView (zip: version, metadata, logic-1-1)
+ * The samples are one byte each (CH1 in bit 0). The stream is deflate with
+ * fixed codes: one literal per state change, then distance 1 matches.
+ * Captures over SR_MAX_SMP samples are decimated, the sample rate is lowered.
+ * Param : FileNo file number     Return: 0x00 = OK
+*******************************************************************************/
+#define SR_MAX_SMP  0x400000UL
+#define SR_ENT      3
+
+static const u32 SrCrcTab[16] = {
+    0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
+    0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C, 0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C };
+static const u16 SrLenBase[29] = {
+    3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258 };
+static const u8  SrLenExtra[29] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0 };
+static const char * const SrName[SR_ENT] = { "version", "metadata", "logic-1-1" };
+
+static u32 gSrOff, gSrCrc, gSrCsz, gSrUsz, gSrAcc;
+static u8  gSrNb, gSrPrev, gSrHave;
+static u32 gSrEOff[SR_ENT], gSrECrc[SR_ENT], gSrECsz[SR_ENT], gSrEUsz[SR_ENT];
+static u8  gSrMd[176];
+
+static u8 SrByte(u8 c)
+{
+    gSrOff++;
+    return VcdPut(c);
+}
+
+static u8 SrLe(u32 v, u8 n)                    // little endian field of n bytes
+{
+    u8 Err = 0;
+
+    while(n--)
+    {
+        Err |= SrByte((u8)v);
+        v >>= 8;
+    }
+    return Err;
+}
+
+static u32 SrCrcB(u32 crc, u8 b)
+{
+    crc ^= b;
+    crc = (crc >> 4) ^ SrCrcTab[crc & 15];
+    return (crc >> 4) ^ SrCrcTab[crc & 15];
+}
+
+static u8 SrBits(u16 v, u8 n)                  // deflate bits, LSB first
+{
+    u8 Err = 0;
+
+    gSrAcc |= (u32)v << gSrNb;
+    gSrNb += n;
+    while(gSrNb >= 8)
+    {
+        Err |= SrByte((u8)gSrAcc);
+        gSrAcc >>= 8;
+        gSrNb -= 8;
+        gSrCsz++;
+    }
+    return Err;
+}
+
+static u8 SrCode(u16 code, u8 n)               // huffman code, MSB first
+{
+    u16 r = 0;
+    u8  i;
+
+    for(i = 0; i < n; i++)
+    {
+        r = (r << 1) | (code & 1);
+        code >>= 1;
+    }
+    return SrBits(r, n);
+}
+
+static u8 SrMatch(u16 len)                     // length 3..258 at distance 1
+{
+    u8 k = 28, Err;
+
+    while(SrLenBase[k] > len) k--;
+    if(k < 23) Err = SrCode(1 + k, 7);          // symbols 257..279
+    else       Err = SrCode(0xC0 + (k - 23), 8);                // symbols 280..285
+    if(SrLenExtra[k]) Err |= SrBits(len - SrLenBase[k], SrLenExtra[k]);
+    Err |= SrCode(0, 5);                                        // distance 1
+    return Err;
+}
+
+static u8 SrRun(u8 b, u32 n)                   // n samples of state b
+{
+    u32 i, l;
+    u8  Err = 0;
+
+    for(i = n; i; i--) gSrCrc = SrCrcB(gSrCrc, b);
+    gSrUsz += n;
+    if(!gSrHave || (b != gSrPrev))
+    {
+        Err |= SrCode(0x30 + b, 8);
+        n--;
+    }
+    gSrHave = 1;
+    gSrPrev = b;
+    while(n >= 3)
+    {
+        l = (n > 258) ? 258 : n;
+        Err |= SrMatch((u16)l);
+        n -= l;
+    }
+    while(n--) Err |= SrCode(0x30 + b, 8);
+    return Err;
+}
+
+static u8 SrLocal(u8 e, u8 method, u8 flags)   // local file header
+{
+    u8 Err = 0, k;
+
+    gSrEOff[e] = gSrOff;
+    Err |= SrLe(0x04034B50, 4);
+    Err |= SrLe(20, 2);
+    Err |= SrLe(flags, 2);
+    Err |= SrLe(method, 2);
+    Err |= SrLe(0, 2);                         // time
+    Err |= SrLe(0x21, 2);                      // date 1980-01-01
+    Err |= SrLe(flags ? 0 : gSrECrc[e], 4);
+    Err |= SrLe(flags ? 0 : gSrECsz[e], 4);
+    Err |= SrLe(flags ? 0 : gSrEUsz[e], 4);
+    Err |= SrLe(strlen(SrName[e]), 2);
+    Err |= SrLe(0, 2);
+    for(k = 0; SrName[e][k]; k++) Err |= SrByte(SrName[e][k]);
+    return Err;
+}
+
+static u8 SrStored(u8 e, const u8 *d, u16 n)   // stored entry with known size
+{
+    u32 crc = 0xFFFFFFFF;
+    u16 i;
+    u8  Err;
+
+    for(i = 0; i < n; i++) crc = SrCrcB(crc, d[i]);
+    gSrECrc[e] = ~crc;
+    gSrECsz[e] = gSrEUsz[e] = n;
+    Err = SrLocal(e, 0, 0);
+    for(i = 0; i < n; i++) Err |= SrByte(d[i]);
+    return Err;
+}
+
+static u8 SrSave(u16 FileNo)
+{
+    u8  pFileName[12] = "DATA    SR ";
+    u16 pCluster[3];
+    u32 pDirAddr[1];
+    u32 i, T = 0, End, D, c0, c1, Len, Cd;
+    u8  s, e, Err = 0;
+
+    Make_Filename(FileNo, pFileName);
+    if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
+
+    for(i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++) T += TransformTime(i);
+    End = T + 1;                                                // last state lasts one sample
+    D = (End + SR_MAX_SMP - 1) / SR_MAX_SMP;                    // decimation factor
+
+    gVk = 0;
+    gVl = 0;
+    gVcl = pCluster;
+    gSrOff = 0;
+    gSrCrc = 0xFFFFFFFF;
+    gSrCsz = gSrUsz = gSrAcc = 0;
+    gSrNb = gSrHave = 0;
+
+    Err |= SrStored(0, (const u8 *)"2", 1);
+    sprintf((char *)gSrMd, "[global]\nsigrok version=0.5.2\n\n[device 1]\ncapturefile=logic-1\n"
+            "total probes=4\nsamplerate=%lu\ntotal analog=0\nprobe1=CH1\nprobe2=CH2\n"
+            "probe3=CH3\nprobe4=CH4\nunitsize=1\n", (unsigned long)((100000000UL + D / 2) / D));
+    Err |= SrStored(1, gSrMd, strlen((char *)gSrMd));
+
+    Err |= SrLocal(2, 8, 8);                                    // size and CRC follow the data
+    Err |= SrBits(1, 1);                                        // last block
+    Err |= SrBits(1, 2);                                        // fixed codes
+
+    s  = TransStatusData(TRI_START_NUM);
+    T  = 0;
+    c0 = 0;
+    for(i = TRI_START_NUM + 1; (i < RECORD_DEPTH) && !Err; i++)
+    {
+        T += TransformTime(i);
+        c1 = (T + D - 1) / D;
+        if(c1 > c0)
+        {
+            Err |= SrRun(s, c1 - c0);
+            c0 = c1;
+        }
+        s = TransStatusData(i);
+    }
+    c1 = (End + D - 1) / D;
+    if(c1 > c0) Err |= SrRun(s, c1 - c0);
+    Err |= SrCode(0, 7);                                        // end of block
+    if(gSrNb)
+    {
+        Err |= SrByte((u8)gSrAcc);
+        gSrCsz++;
+    }
+    gSrECrc[2] = ~gSrCrc;
+    gSrECsz[2] = gSrCsz;
+    gSrEUsz[2] = gSrUsz;
+    Err |= SrLe(0x08074B50, 4);                                 // data descriptor
+    Err |= SrLe(gSrECrc[2], 4);
+    Err |= SrLe(gSrECsz[2], 4);
+    Err |= SrLe(gSrEUsz[2], 4);
+
+    Cd = gSrOff;
+    for(e = 0; e < SR_ENT; e++)                                 // central directory
+    {
+        Err |= SrLe(0x02014B50, 4);
+        Err |= SrLe(20, 2);
+        Err |= SrLe(20, 2);
+        Err |= SrLe((e == 2) ? 8 : 0, 2);
+        Err |= SrLe((e == 2) ? 8 : 0, 2);
+        Err |= SrLe(0, 2);
+        Err |= SrLe(0x21, 2);
+        Err |= SrLe(gSrECrc[e], 4);
+        Err |= SrLe(gSrECsz[e], 4);
+        Err |= SrLe(gSrEUsz[e], 4);
+        Err |= SrLe(strlen(SrName[e]), 2);
+        Err |= SrLe(0, 2);
+        Err |= SrLe(0, 2);
+        Err |= SrLe(0, 2);
+        Err |= SrLe(0, 2);
+        Err |= SrLe(0, 4);
+        Err |= SrLe(gSrEOff[e], 4);
+        for(s = 0; SrName[e][s]; s++) Err |= SrByte(SrName[e][s]);
+    }
+    i = gSrOff - Cd;
+    Err |= SrLe(0x06054B50, 4);                                 // end of central directory
+    Err |= SrLe(0, 2);
+    Err |= SrLe(0, 2);
+    Err |= SrLe(SR_ENT, 2);
+    Err |= SrLe(SR_ENT, 2);
+    Err |= SrLe(i, 4);
+    Err |= SrLe(Cd, 4);
+    Err |= SrLe(0, 2);
+    if(Err) return FILE_RW_ERR;
+
+    Len = (u32)gVl * 4096 + gVk;
+    if(gVk != 0)
+    {
+        memset(&DiskBuf[gVk], 0, 4096 - gVk);
+        gVk = 0;
+        if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;
+        PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (gVl++ >> 1) & 3);
+    }
+    if(CloseFile(DiskBuf, Len, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
+    if(gItemParam[SAVESR] < 255) gItemParam[SAVESR]++;
+    return OK;
+}
+
+u8 Save_Sr(u16 FileNo)
+{
+    u8 r;
+
+    USB_Connect(DISABLE);
+    r = SrSave(FileNo);
     USB_Connect(ENABLE);
     return r;
 }
@@ -612,6 +881,16 @@ u16 Load_File_Num(u8 Tpye)
             Make_Filename(FileNo, pFileName);
         }
         break;
+    case SAVESR:
+        memset(DiskBuf, 0, 4096);
+        memcpy(pFileName, "DATA    SR ", 12);
+        Make_Filename(FileNo, pFileName);
+        while((FileNo < 255) && (OpenFileRd(DiskBuf, pFileName, pCluster, pDirAddr) == OK))
+        {
+            FileNo++;
+            Make_Filename(FileNo, pFileName);
+        }
+        break;
     case SAVEVCD:
         memset(DiskBuf, 0, 4096);
         memcpy(pFileName, "DATA    VCD", 12);
@@ -637,6 +916,7 @@ void File_Num(void)
     gItemParam[SAVECSV] =  Load_File_Num(SAVECSV);
     gItemParam[SAVEVCD] =  Load_File_Num(SAVEVCD);
     gItemParam[SAVEDEC] =  Load_File_Num(SAVEDEC);
+    gItemParam[SAVESR] =   Load_File_Num(SAVESR);
     gItemParam[SAVESET] =  Load_File_Num(SAVESET);
     gItemParam[LOADSET] =  gItemParam[SAVESET] ? gItemParam[SAVESET] - 1 : 0;   // newest set file
 }

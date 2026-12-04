@@ -173,13 +173,14 @@ void main(void)
                 gBatFlag = 1;
                 ShowBattery();
               }
-              else if((gItemIndexNum[FILE_CTRL] <= FILE_DEC) || (gItemIndexNum[FILE_CTRL] == FILE_SETSAVE))  // AutoSave has no action
+              else if((gItemIndexNum[FILE_CTRL] <= FILE_DEC) || (gItemIndexNum[FILE_CTRL] == FILE_SETSAVE) || (gItemIndexNum[FILE_CTRL] == FILE_SR))  // AutoSave has no action
               {
                 Clear_File_ICO(SAVE_ICO_X0, SAVE_ICO_Y0);
                 if(gItemIndexNum[FILE_CTRL] == BMP)       File_ST = Save_Bmp(gItemParam[SAVEBMP]);
                 else if(gItemIndexNum[FILE_CTRL] == CSV)  File_ST = Save_Csv(gItemParam[SAVECSV]);
                 else if(gItemIndexNum[FILE_CTRL] == VCD)  File_ST = Save_Vcd(gItemParam[SAVEVCD]);
                 else if(gItemIndexNum[FILE_CTRL] == FILE_SETSAVE) File_ST = Save_Set(gItemParam[SAVESET]);
+                else if(gItemIndexNum[FILE_CTRL] == FILE_SR) File_ST = Save_Sr(gItemParam[SAVESR]);
                 else                                      File_ST = Save_Dec(gItemParam[SAVEDEC]);
                 DispFileInfo(File_ST);
                 gBatFlag = 1;

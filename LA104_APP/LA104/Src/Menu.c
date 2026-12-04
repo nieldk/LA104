@@ -179,7 +179,7 @@ uc8  PWM_SetStr[][16] = {
 };
 
 uc8  FileSysStr[][13] = {
-    "SaveBmp:  ", "SaveCsv:  ", "SaveVcd:  ", "SaveDec:  ", "AutoSave: ", "SaveSet:  ", "LoadSet:  ",
+    "SaveBmp:  ", "SaveCsv:  ", "SaveVcd:  ", "SaveDec:  ", "AutoSave: ", "SaveSet:  ", "LoadSet:  ", "SaveSr:   ",
 };
 uc8  AutoSaveStr[][5] = { "Off ", "VCD ", "CSV ", "BMP ", "DEC " };
 uc8  SettingStr[][13] = {
@@ -189,12 +189,12 @@ uc8  SettingStr[][13] = {
 //The number of items (sub menus / lines) in each menu -1 (max value)
 uc8 gItemMaxNum[MENU_NUM] = {
 //  Actual total is n+1
-    0, 5 - 2, 4, 1, 0, 6, 7,
+    0, 5 - 2, 4, 1, 0, 7, 7,
 };
 
 uc8 ItemNum[MENU_NUM] = {
 
-    2, 6 - 2, 5, 2, 5, 7, 8,
+    2, 6 - 2, 5, 2, 5, 8, 8,
 };
 
 /* Used for tracking the selected line (sub item) in each menu */
@@ -345,7 +345,7 @@ uc16 gItemParamMax[] = {
     7,  4,  4,  55, 30, 0,  0,  0,  0,  0,
     3,  3,  0,  0,  0,  0,  0,  0,  0,  0,
     7,  0,  0,  0,  0,  0,  0,  0,  0,  0,
-    255, 255, 255, 255, 4,  255, 255, 99, 99, 99,
+    255, 255, 255, 255, 4,  255, 255, 255, 99, 99,
     0,  0, 10, 10, 30, 60,  0,  0,  0,  0,
 };
 
@@ -994,11 +994,16 @@ void ShowPopWindow(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol
         strcat((char *)TempStr, " ");
         memcpy(&Str[LEN * 6], TempStr, 4);
 
+        sprintf((char *)TempStr, "%3d", gItemParam[SAVESR]);
+        strcat((char *)TempStr, " ");
+        memcpy(&Str[LEN * 7], TempStr, 4);
+
         // "ok" on every item with a K4 action (all but AutoSave), row = max - item
+        Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 7, CYN_, DAR, SYMB, BOLD, "ok");
         Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 6, CYN_, DAR, SYMB, BOLD, "ok");
         Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 5, CYN_, DAR, SYMB, BOLD, "ok");
         Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 4, CYN_, DAR, SYMB, BOLD, "ok");
-        Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 3, CYN_, DAR, SYMB, BOLD, "ok");
+        Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 2, CYN_, DAR, SYMB, BOLD, "ok");
         Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 1, CYN_, DAR, SYMB, BOLD, "ok");
         Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 0, CYN_, DAR, SYMB, BOLD, "ok");
 

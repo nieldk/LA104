@@ -15,7 +15,7 @@ I'm using IAR 4.6 locally.
 * New test outputs: CAN, DMX, USB and SWD (see "Outputs")
 * Trigger presets per decoder (see "Trigger presets")
 * Auto zoom: hold K3 and K4 to fit the capture to the screen, K1 and K2 to fit the decoded frames
-* Save VCD (File menu, SaveVcd) for PulseView and GTKWave
+* Save VCD (File menu, SaveVcd) for PulseView and GTKWave, and a sigrok session file (SaveSr) that PulseView opens directly
 * Save decoded frames as CSV (File menu, SaveDec) and AutoSave after each capture (see "Saving")
 * tools/dfuload.py: Python flasher for the DFU disk (port of gabonator's dfuload), see "Flashing"
 * About screen (Setting menu, About) with author, donation link, hardware and build info
@@ -81,9 +81,10 @@ Hold K1 and press K2 to zoom to the decoded data instead. The timebase is set so
 
 ### Saving
 
-File menu: SaveBmp, SaveCsv, SaveVcd, SaveDec, AutoSave, SaveSet, LoadSet. Press OK on a Save item to save to the USB disk. The number is the next file number (up to 255).
+File menu: SaveBmp, SaveCsv, SaveVcd, SaveDec, AutoSave, SaveSet, LoadSet, SaveSr. Press OK on a Save item to save to the USB disk. The number is the next file number (up to 255).
 
 * SaveVcd: one wire per channel with timestamps, opens in PulseView and GTKWave.
+* SaveSr: DATAnnn.SR, a sigrok session (zip) with the four channels at 100 MHz. In PulseView use File, Open. Captures longer than 4194304 samples (about 42 ms) are decimated and the file carries the lower sample rate, so pulses shorter than one decimated sample are lost.
 * SaveDec: the decoded frames of the last capture as DEC_nnn.CSV, one row per frame with the start time in ns. Supported for CAN, USB, DMX512, SWD, SPI, I2C and UART. User decoders give "NoD". All decoders store their frames in the same frame list (up to 448 frames per capture). Columns for SPI: Mosi, Miso, Bits (hex, one row per word). I2C: Start, Addr, Rw, Byte, Ack (Addr and Rw only on the first byte). UART: Byte, StopOk (CH1, sampled at bit centres).
   * CAN: Id, Ext, Rtr, Dlc, Data, CrcOk, Ack, Err
   * USB: Pid, Name, Info (SOF frame number, or address.endpoint), Len, Data (first 8 bytes), Ok
