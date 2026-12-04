@@ -1035,30 +1035,28 @@ void ShowSysInfo(void)
 
   sprintf((char *)n, "%u", (u16)__Bios(SYSINFO, PRDTNUM));
   AboutLine(1, "Prod num ", n);
-  AboutStr(s, __Bios(SYSINFO, OEM_NUM));
-  AboutLine(2, "OEM      ", s);
   AboutStr(s, __Bios(SYSINFO, MANUFAC));
-  AboutLine(3, "Vendor   ", s);
-  AboutLine(4, "License  ", (u8 *)(__Bios(SYSINFO, LICENCE) ? "yes" : "no"));
+  AboutLine(2, "Vendor   ", s);
+  AboutLine(3, "License  ", (u8 *)(__Bios(SYSINFO, LICENCE) ? "yes" : "no"));
   AboutStr(s, __Bios(DISPDEV, STRING));
-  AboutLine(5, "LCD      ", s);
+  AboutLine(4, "LCD      ", s);
   AboutStr(s, __Bios(FPGADEV, STRING));
-  AboutLine(6, "FPGA     ", s);
+  AboutLine(5, "FPGA     ", s);
   AboutStr(s, __Bios(U_DISK, STRING));
-  AboutLine(7, "Disk     ", s);
+  AboutLine(6, "Disk     ", s);
   v = (u32)(u16)__Bios(U_DISK, SECTOR) * (u16)__Bios(U_DISK, AMOUNT);
   sprintf((char *)n, "%lu KB", (unsigned long)(v / 1024));
-  AboutLine(8, "Capacity ", n);
+  AboutLine(7, "Capacity ", n);
   sprintf((char *)n, "%u KB", *(volatile const u16 *)0x1FFFF7E0);
-  AboutLine(9, "Flash    ", n);
+  AboutLine(8, "Flash    ", n);
   for (i = 0; i < 12; i++)
   {
     n[2 * i]     = HexCh[id[i] >> 4];
     n[2 * i + 1] = HexCh[id[i] & 15];
   }
   n[24] = 0;
-  AboutLine(10, "UID      ", n);
-  AboutLine(11, "Ext power", (u8 *)(__Bios(PWRCTRL, VIN_ST) ? "yes" : "no"));
+  AboutLine(9, "UID      ", n);
+  AboutLine(10, "Ext power", (u8 *)(__Bios(PWRCTRL, VIN_ST) ? "yes" : "no"));
 
   Set_Color(DAR, GRAY);
   Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back");

@@ -107,7 +107,7 @@ Setting menu, last item (About). Shows author, web, code and donation link, hard
 
 ### SysInfo
 
-Setting menu, last item (SysInfo). Shows product number, OEM and vendor strings, license state, LCD and FPGA model, USB disk spec and capacity, MCU flash size, the MCU unique ID and external power. A value the BIOS does not provide shows "?". K3 or K4 returns.
+Setting menu, last item (SysInfo). Shows product number, vendor string, license state, LCD and FPGA model, USB disk spec and capacity, MCU flash size, the MCU unique ID and external power. A value the BIOS does not provide shows "?". K3 or K4 returns.
 
 ## Notes for use
 
