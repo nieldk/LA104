@@ -54,7 +54,7 @@ static void PgCan(u16 id, const u8 *d, u8 len)
     for(i = 0; i < 15; i++) b[n++] = (u8)((crc >> (14 - i)) & 1);
 
     PgN = 0;
-    PgAdd(1, 4);
+    PgAdd(1, 12);                                  // idle, the CAN trigger needs 10 bits before SOF
     for(i = 0; i < n; i++)
     {
         PgAdd(b[i], 1);
