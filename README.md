@@ -62,7 +62,7 @@ Select the output in the Out menu, then press OK while the menu is open, or pres
 | UART | P1 = UART_TX | 9 bytes "LA104UART", 8N1, baud rate set in the output sub menu (default 115200), 2 idle bits between bytes, 12 idle bits and a short pulse preamble first. Settings files saved before this row load 4800. |
 | CAN | P1 = CAN_TX | ID 0x123, data "LA104", 500 kbit/s, no ACK |
 | DMX | P1 = DMX_TX | Start code 00, then 01 80 FF |
-| USB | P1 = D+, P2 = D- | Low speed SOF, SETUP, DATA0, ACK |
+| USB | P1 = D+, P2 = D- | Low speed SOF 0 to 6, SETUP, DATA0, ACK. The first SOFs give the trigger some packets to skip |
 | SWD | P1 = SWCLK, P2 = SWDIO | Line reset and IDCODE read |
 
 Loop an output back to a channel to test a decoder, for example CAN P1 to CH1 with the CAN decoder at 500K. Start the capture first, then press OK (K4). The FPGA needs about 10 edges before it can trigger, so the CAN and DMX512 outputs start with a burst of short pulses. Choosing CAN or changing its bit rate sets the timebase, see "Trigger presets".

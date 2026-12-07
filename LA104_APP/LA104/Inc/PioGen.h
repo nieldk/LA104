@@ -271,15 +271,15 @@ static void PgUsbData(u8 pid, const u8 *d, u8 n)
     PgUsbPkt(p, (u8)(n + 3));
 }
 
-// SOF, SETUP addr 3 ep 0, DATA0 GET_DESCRIPTOR(device), ACK
+// SOF 0 to 6, SETUP addr 3 ep 0, DATA0 GET_DESCRIPTOR(device), ACK
 static void PgUsb(void)
 {
     static const u8 req[8] = { 0x80, 0x06, 0x00, 0x01, 0x00, 0x00, 0x40, 0x00 };
-    u8 ack = 0xD2;
+    u8 ack = 0xD2, i;
 
     PgN = 0;
     PgAdd(PG_J, 8);
-    PgUsbTok(0x5, 5);
+    for(i = 0; i < 7; i++) PgUsbTok(0x5, i);       // early edges are skipped by the trigger
     PgUsbTok(0xD, 3);
     PgUsbData(0x3, req, 8);
     PgUsbPkt(&ack, 1);
