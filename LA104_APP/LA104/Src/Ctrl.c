@@ -1162,8 +1162,8 @@ static void PgPlay(u16 cyc, u8 two)
 *******************************************************************************/
 static u8 RateCap(u32 *r)
 {
-  u32 d, sum = 0, mn = 0xFFFFFFFF, mx = 0;
-  u16 i, j, k = 0;
+  u32 d, sum = 0, lo, hi, mid;
+  u16 i, j, k = 0, c;
   u8  Buf[4], info = 0;
 
   memset(gSamplBuf, 0, RECORD_DEPTH * CNTx4K);
@@ -1208,19 +1208,30 @@ static u8 RateCap(u32 *r)
 
   *r = i;                                             // edges seen, shown on failure
   if (i < TRI_START_NUM + 20) return 2;
-  for (j = TRI_START_NUM + 2; j + 3 < i; j++, k++)    // skip first interval and the tail
+  for (j = TRI_START_NUM + 2; j + 3 < i; j++) k++;    // intervals, skip first and the tail
+  lo = 0;                                             // median by bisection, glitches drop out
+  hi = 0xFFFFF;
+  while (lo < hi)
+  {
+    mid = (lo + hi) / 2;
+    c = 0;
+    for (j = TRI_START_NUM + 2; j + 3 < i; j++)
+      if (TransformTime(j) <= mid) c++;
+    if (c * 2 >= k) hi = mid;
+    else            lo = mid + 1;
+  }
+  c = 0;
+  for (j = TRI_START_NUM + 2; j + 3 < i; j++)         // keep intervals within 1/8 of the median
   {
     d = TransformTime(j);
-    sum += d;
-    if (d < mn) mn = d;
-    if (d > mx) mx = d;
+    if ((d + lo / 8 >= lo) && (d <= lo + lo / 8)) { sum += d; c++; }
   }
-  if (mx - mn > mn / 4)
+  if (c * 10 < k * 9)                                 // under 90 % usable
   {
-    *r = (mn << 12) | ((mx > 0xFFF) ? 0xFFF : mx);                 // shown on failure, counts
+    *r = (lo << 12) | ((k - c > 0xFFF) ? 0xFFF : (k - c));   // median, rejected
     return 3;
   }
-  *r = sum * 50 / k;                                  // counts / (k * 2 us), MHz x 100
+  *r = sum * 50 / c;                                  // counts / (c * 2 us), MHz x 100
   return 0;
 }
 
@@ -1231,7 +1242,7 @@ static void RateLine(u8 Row, const char *Label, u8 St, u32 r)
   if (St == 0) sprintf((char *)n, "%lu.%02lu MHz  ", (unsigned long)(r / 100), (unsigned long)(r % 100));
   else if (St == 1) sprintf((char *)n, "no trigger");
   else if (St == 2) sprintf((char *)n, "edges %lu", (unsigned long)r);
-  else              sprintf((char *)n, "min %lu max %lu", (unsigned long)(r >> 12), (unsigned long)(r & 0xFFF));
+  else              sprintf((char *)n, "med %lu bad %lu", (unsigned long)(r >> 12), (unsigned long)(r & 0xFFF));
   AboutLine(Row, Label, n);
 }
 
