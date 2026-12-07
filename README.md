@@ -22,6 +22,7 @@ I'm using IAR 4.6 locally.
 * Save and load setups as files on the USB disk (File menu, SaveSet / LoadSet)
 * System info screen (Setting menu, SysInfo) with BIOS, LCD, FPGA, disk and MCU details
 * New startup screen with the build date
+* Startup logo is Inc/Logo.h, made from any image with tools/logo.py (needs Pillow): `python3 tools/logo.py image.png LA104_APP/LA104/Inc/Logo.h`
 
 
 

@@ -9,8 +9,14 @@
 *              APP V1.03   uartWhen parsing, clear the previous parse data
 *******************************************************************************/
 #include "MyDefine.h"
+#include "Logo.h"
+
+#if LOGO_W > LCDCOL || LOGO_H > LCDROW - LOGO_Y
+#error Logo does not fit above the text
+#endif
 
 void Hardware_Init(void);
+void Show_Logo(u16 x, u16 y);
 void Show_Startup_Info(void);
 void FPGA_Startup_Wave(void);
 void Set_SysParam(void);
@@ -634,14 +640,30 @@ void Hardware_Init(void)
 }
 
 /*******************************************************************************
+* FunctionName : Show_Logo
+* Description  : Draw the splash logo
+* Param        : u16 x, u16 y  Bottom left corner
+*******************************************************************************/
+void Show_Logo(u16 x, u16 y)
+{
+  u16 i, j;
+
+  for(i = 0; i < LOGO_W; i++)
+  {
+    Set_Posi(x + i, y);
+    for(j = 0; j < LOGO_H; j++) Set_Pixel(gLogo[(LOGO_H - 1 - j) * LOGO_W + i]);
+  }
+}
+
+/*******************************************************************************
 * FunctionName : Show_Startup_Info
 * Description  : Show the startup message page
 * Param        : void 
 *******************************************************************************/
 void Show_Startup_Info(void)
 {
-  for(u8 r = 0; r < 5; r++)
-    Disp_Str8x14(0, 120 - 16 * r, BLK, BLK, PRN, "                                        ");
+  Clr_Scrn(BLK);                                 // removes the system firmware logo
+  Show_Logo((LCDCOL - LOGO_W) / 2, LOGO_Y);
   Disp_Str8x14(80, 120, WHT,  BLK, PRN, "LA104 Logic Analyzer");
   Disp_Str8x14(88, 104, CYN_, BLK, PRN, "Phreakbyte edition");
   Disp_Str8x14(88,  88, WHT,  BLK, PRN, APP_VERSION);
