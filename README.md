@@ -93,7 +93,7 @@ Hold K1 and press K2 to zoom to the decoded data instead. The timebase is set so
 File menu: SaveBmp, SaveCsv, SaveVcd, SaveDec, AutoSave, SaveSet, LoadSet, SaveSr. Press OK on a Save item to save to the USB disk. The number is the next file number (up to 255).
 
 * SaveVcd: one wire per channel with timestamps, opens in PulseView and GTKWave.
-* SaveSr: DATAnnn.SR, a sigrok session (zip) with the four channels at 100 MHz. In PulseView use File, Open. Captures longer than 4194304 samples (about 42 ms) are decimated and the file carries the lower sample rate, so pulses shorter than one decimated sample are lost.
+* SaveSr: DATAnnn.SR, a sigrok session (zip) with the four channels at the capture sample rate. In PulseView use File, Open. Captures longer than 4194304 samples (about 42 ms) are decimated and the file carries the lower sample rate, so pulses shorter than one decimated sample are lost.
 * SaveDec: the decoded frames of the last capture as DEC_nnn.CSV, one row per frame with the start time in ns. Supported for CAN, USB, DMX512, SWD, SPI, I2C and UART. User decoders give "NoD". All decoders store their frames in the same frame list (up to 448 frames per capture). Columns for SPI: Mosi, Miso, Bits (hex, one row per word). I2C: Start, Addr, Rw, Byte, Ack (Addr and Rw only on the first byte). UART: Byte, StopOk (CH1, sampled at bit centres).
   * CAN: Id, Ext, Rtr, Dlc, Data, CrcOk, Ack, Err
   * USB: Pid, Name, Info (SOF frame number, or address.endpoint), Len, Data (first 8 bytes), Ok
@@ -123,6 +123,10 @@ Setting menu, item About. Shows author, web, code and donation link, hardware in
 
 Setting menu, item SysInfo. Shows product number, vendor string, license state, LCD and FPGA model, USB disk spec and capacity, MCU flash size, the MCU unique ID, external power and the FPGA clock path (MCO, PA8, TIM1 registers, core clock). K3 or K4 returns.
 
+
+### Sample rate per decoder
+
+Each decoder (SPI, I2C, UART, USB, CAN, DMX, SWD) has a Sample Rate row in its input sub menu: 50M, 100M (default) or 200M. The rate is set by the TIM1 period on PA8 (ARR 7, 3 or 1) and applied when the decoder or the row is changed and before each capture. Time bases, markers, decoder timing, CSV, VCD and SaveSr follow the rate in use. CAN falls back to a lower rate when the 10 bit idle trigger width would not fit the 16 bit trigger counter (20K at 200M). Whether the FPGA follows the clock at 200M is unverified, use RateTest first. At 50M the 10 ns time base step is rounded to one sample. Settings files saved before this row exist load it as 50M.
 
 ### RateTest
 

@@ -49,7 +49,7 @@ static void FollowTriWidth(void)
   u32 w;
 
   if (!WTri || (gItemParam[TRIWIDTH] != WSet)) return;    // off, or edited by the user
-  w = WTime / gTB_Scale[gItemParam[TIMEBASE]];
+  w = RX(WTime) / SC(gItemParam[TIMEBASE]);
   if (w < gItemParamMin[TRIWIDTH]) w = gItemParamMin[TRIWIDTH];
   if (w > gItemParamMax[TRIWIDTH]) w = gItemParamMax[TRIWIDTH];
   gItemParam[TRIWIDTH] = WSet = (u16)w;
@@ -73,7 +73,7 @@ void TriConfig(void)
   Delay_mS(1);
   FPGA_ReadWrite(MEM_MASK, 1, gItemParam[TRIMASK] >> 8); // Set the mask for channels
   Delay_mS(1);
-  pw = (u32)gItemParam[TRIWIDTH] * gTB_Scale[gItemParam[TIMEBASE]];
+  pw = (u32)gItemParam[TRIWIDTH] * SC(gItemParam[TIMEBASE]);
   PulseWidth = (pw > 0xFFFF) ? 0xFFFF : (u16)pw; // Convert the pulse width (counts * width in uS per count)
   FPGA_ReadWrite(MEM_TWTH, 2, PulseWidth); // Set in the FPGA the pulse width
   Delay_mS(1);
@@ -93,6 +93,7 @@ void DefaultTir(u8 Type)
   u32 w = 0;                              // idle time before the edge, 10 ns units
   u16 tb;
 
+  ApplyRate();                            // clock first, widths below are in counts
   if (WTri)                               // leave the width preset
   {
     gItemParam[TRITYPE]  = gItemParamBackup[TRITYPE];
@@ -113,7 +114,7 @@ void DefaultTir(u8 Type)
     cond = gInputSubParam[IN_CAN][IN_CAN_INVERT] ? 0x01 : 0;
     w = 10 * CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]];
     for (tb = gItemParamMax[TIMEBASE]; tb > gItemParamMin[TIMEBASE]; tb--)   // coarsest base not above the idle time
-      if (gTB_Scale[tb] <= w) break;
+      if (SC(tb) <= RX(w)) break;
     gItemParam[TIMEBASE] = tb;
     AzOn = 0;
     break;
@@ -177,6 +178,7 @@ void Process(void)
   if (AzOn && (gItemParam[TIMEBASE] == AzTb))         // undo auto zoom, sample at the set rate
     gItemParam[TIMEBASE] = AzSaved;
   AzOn = 0;
+  if (ApplyRate()) FollowTriWidth();                  // new sample rate: keep the preset width in time
   gTimeBase = gItemParam[TIMEBASE];                   // Save the sampling timebase
   memset(gSamplBuf, 0, RECORD_DEPTH * CNTx4K);        // Clear the sample buffer
   TriConfig();                                        // Apply trigger sampling settings to the FPGA
@@ -361,7 +363,7 @@ u8 ZC_Scale(void)
       {
         TransTime = TransformTime(R_Cnt + 1);
       }
-      TimeToPoint = (TransTime * TIME_TO_POINT) / gTB_Scale[gItemParam[TIMEBASE]];
+      TimeToPoint = (TransTime * TIME_TO_POINT) / SC(gItemParam[TIMEBASE]);
       if (R_Cnt == ZC_Cnt)
       {
         if (TimeToPoint < 1) TimeToPoint = 1;
@@ -370,7 +372,7 @@ u8 ZC_Scale(void)
         while ((TimeToPoint < 1) && (R_Cnt + 2 < RECORD_DEPTH))                      // If less than one point, accumulate the next time until a full point
         {
           TransTime += TransformTime(++R_Cnt + 1);
-          TimeToPoint = (TransTime * TIME_TO_POINT) / gTB_Scale[gItemParam[TIMEBASE]];
+          TimeToPoint = (TransTime * TIME_TO_POINT) / SC(gItemParam[TIMEBASE]);
           if ((TransStatusInfo(R_Cnt) & FPGA_EMPTY) == FPGA_EMPTY) break;
         }
       }
@@ -526,7 +528,7 @@ u64 UpdateXposiTime(void)
   if (gXposiAdd == 1)                                   // XposiIncrease
   {
     gXposiAdd = 0;
-    gNowX_Time = gTB_Scale[gItemParam[TIMEBASE]];
+    gNowX_Time = SC(gItemParam[TIMEBASE]);
     //      The max time of a single record is 10483200 nS = 10.4832 mS, in units of 10 ns, so less X10
     if ((gLastX_Time + gNowX_Time) > gTransTimeSum)
     {
@@ -538,7 +540,7 @@ u64 UpdateXposiTime(void)
   } else if (gXposiDec == 1)                              // XposiDecrease
   {
     gXposiDec = 0;
-    gNowX_Time = gTB_Scale[gItemParam[TIMEBASE]];
+    gNowX_Time = SC(gItemParam[TIMEBASE]);
     if (gNowX_Time >= gLastX_Time)
     {
       gLastX_Time = 0;
@@ -580,7 +582,7 @@ void HW_Ctrl(u8 MenuNum, u8 ItemNum)
       FPGA_ReadWrite(MEM_MASK, 1, gItemParam[TRIMASK] >> 8);
       break;
     case TRIWIDTH:
-      TriWidth = (u16)(gItemParam[TRIWIDTH] * gTB_Scale[gItemParam[TIMEBASE]]);
+      TriWidth = (u16)(gItemParam[TRIWIDTH] * SC(gItemParam[TIMEBASE]));
       FPGA_ReadWrite(MEM_TWTH, 2, TriWidth);
       break;
     case THRESHOLD:
@@ -759,7 +761,7 @@ void ShowMeasureValue(void)
   u64 TimeMark = 0;
   
   //  Calculate the T1 time
-  TimeMark1 = gLastX_Time + gItemParam[T1POSI] * gTB_Scale[gItemParam[TIMEBASE]] / TIME_TO_POINT;
+  TimeMark1 = gLastX_Time + gItemParam[T1POSI] * SC(gItemParam[TIMEBASE]) / TIME_TO_POINT;
   StartTime = TimeMark1;
   //  Calculate the index of the transition where T1 starts
   for (i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++)
@@ -782,7 +784,7 @@ void ShowMeasureValue(void)
     TimeMark = gItemParam[T1POSI] - gItemParam[T2POSI];
   }
   //  T1and the time difference to T2
-  TimeMark = gLastX_Time + TimeMark * gTB_Scale[gItemParam[TIMEBASE]] / TIME_TO_POINT;
+  TimeMark = gLastX_Time + TimeMark * SC(gItemParam[TIMEBASE]) / TIME_TO_POINT;
   StartTime = TimeMark;
   TransTimeSum = 0;
   //  Calculate the index of the transition where T2 starts
@@ -836,11 +838,11 @@ void ShowMeasureValue(void)
   for (i = 0; i < 2; i++)
   {
     Set_Color(BLK, WHT);
-    u32ToStr_Unit(Str, P_PWSum[gItemParam[SOURCE1 + i]] * 10, (u8 *)TimeUnitStr, 3);
+    u32ToStr_Unit(Str, NSEC(P_PWSum[gItemParam[SOURCE1 + i]]), (u8 *)TimeUnitStr, 3);
     Length = strlen((char *)Str);
     strncat((char *)Str, (char *)"      ", (6 - Length));
     Show_Str6x8(40 + 6 * 9 * 0,  MEASURE_Y + 12 * (1 - i),  PRN,  THIN, Str);
-    u32ToStr_Unit(Str, N_PWSum[gItemParam[SOURCE1 + i]] * 10, (u8 *)TimeUnitStr, 3);
+    u32ToStr_Unit(Str, NSEC(N_PWSum[gItemParam[SOURCE1 + i]]), (u8 *)TimeUnitStr, 3);
     Length = strlen((char *)Str);
     strncat((char *)Str, (char *)"      ", (6 - Length));
     Show_Str6x8(40 + 6 * 9 * 1,  MEASURE_Y + 12 * (1 - i),  PRN,  THIN, Str);
@@ -885,7 +887,7 @@ static void ZoomView(u64 Start, u64 Span)
   u16 tb;
 
   for (tb = gItemParamMin[TIMEBASE]; tb < gItemParamMax[TIMEBASE]; tb++)
-    if ((u64)gTB_Scale[tb] * (SHOW_WIDTH / TIME_TO_POINT) >= Span) break;
+    if ((u64)SC(tb) * (SHOW_WIDTH / TIME_TO_POINT) >= Span) break;
   if (!AzOn || (gItemParam[TIMEBASE] != AzTb)) AzSaved = gItemParam[TIMEBASE];
   gItemParam[TIMEBASE] = tb;
   AzTb = tb;
@@ -1232,6 +1234,38 @@ static void RateArr(u16 arr, u16 ccr)
   else                 { TIM1->ARR = arr; TIM1->CCR1 = ccr; }
   TIM1->EGR = 1;                                      // load at once
   Delay_mS(50);                                       // let the FPGA clock settle
+}
+
+// Sub menu slot of the sample rate per input type
+uc8 gRateSlot[IN_TYPE_NUM] = { 0, 6, 2, 7, 2, 3, 1, 1 };
+
+// Counts per 20 ns the decoder asks for, limited by what its trigger can do
+static u8 RateWanted(u8 t)
+{
+  u8 q;
+
+  if ((t == IN_USER) || (t >= IN_TYPE_NUM)) return 2;
+  q = (u8)(1 << gInputSubParam[t][gRateSlot[t]]);
+  if (q > 4) q = 2;
+  if (t == IN_CAN)                                    // idle width must fit the 16 bit trigger counter
+    while ((q > 1) && (5UL * CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]] * q > 0xFFFF)) q >>= 1;
+  return q;
+}
+
+/*******************************************************************************
+* FunctionName : ApplyRate
+* Description  : Set the FPGA clock for the sample rate of the selected decoder
+* Return       : 1 if the rate changed
+*******************************************************************************/
+u8 ApplyRate(void)
+{
+  u8  q = RateWanted(gItemParam[INTYPE]);
+  u16 arr = (q == 1) ? 7 : (q == 4) ? 1 : 3;          // 50, 200, 100 MHz
+
+  if ((q == gRateQ) && (TIM1->ARR == arr)) return 0;
+  RateArr(arr, arr / 2 + 1);
+  gRateQ = q;
+  return 1;
 }
 
 /*******************************************************************************

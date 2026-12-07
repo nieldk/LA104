@@ -246,7 +246,7 @@ static u8 CsvSave(s16 FileNo)
         CH_Status = TransStatusData(i);
         if (i > TRI_START_NUM)
         {
-            TransTime += TransformTime(i) * 10;
+            TransTime += NSEC(TransformTime(i));
         }
         memset(Num, 0, 12);                                              // Time
         v = TransTime;                                                   // at least 10 digits
@@ -338,7 +338,7 @@ u8 Save_Csv(s16 FileNo)
 }
 
 /*******************************************************************************
- * Save_Vcd: write the capture buffer as a VCD file (10 ns timescale)
+ * Save_Vcd: write the capture buffer as a VCD file (one sample per tick)
  * Param : FileNo file number     Return: 0x00 = OK
 *******************************************************************************/
 static u16  gVk, gVl;
@@ -398,7 +398,9 @@ static u8 VcdSave(u16 FileNo)
     gVl = 0;
     gVcl = pCluster;
 
-    Err |= VcdStr("$timescale 10 ns $end\r\n$scope module la104 $end\r\n");
+    Err |= VcdStr((gRateQ == 4) ? "$timescale 5 ns $end\r\n$scope module la104 $end\r\n" :
+                      (gRateQ == 1) ? "$timescale 20 ns $end\r\n$scope module la104 $end\r\n" :
+                      "$timescale 10 ns $end\r\n$scope module la104 $end\r\n");
     for(ch = 0; ch < 4; ch++)
     {
         Err |= VcdStr("$var wire 1 ");
@@ -671,7 +673,7 @@ static u8 SrSave(u16 FileNo)
     for(i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++) T += TransformTime(i);
     End  = T + 1;                                               // last state lasts one sample
     D    = (End + SR_MAX_SMP - 1) / SR_MAX_SMP;                 // decimation factor
-    Rate = (100000000UL + D / 2) / D;
+    Rate = (50000000UL * gRateQ + D / 2) / D;
 
     gVk = 0;
     gVl = 0;
@@ -788,7 +790,7 @@ static u8 DecEmit(u16 s0, const u8 *line)
         gDt = 0;
     }
     while((gDcur < s0) && (gDcur + 1 < RECORD_DEPTH)) gDt += TransformTime(++gDcur);
-    if(VcdNum64(gDt * 10)) return 1;               // ns
+    if(VcdNum64(NSEC(gDt))) return 1;               // ns
     if(VcdStr((const char *)line)) return 1;
     return VcdStr("\r\n");
 }

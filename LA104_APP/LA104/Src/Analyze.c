@@ -296,13 +296,13 @@ void DMX_AnalyzeFrame(void)
         if(!(prev && !st)) { prev = st; continue; }
         prev = st;
         d = TransformTime(i + 1);                    // low time
-        if(d >= DMX_BREAK)
+        if(d >= RX(DMX_BREAK))
         {
             r = FrAdd(i, i + 1);
             if(r)
             {
                 r[0] = 0;
-                d /= 100;
+                d = NSEC(d) / 1000;
                 r[2] = (u8)d;
                 r[3] = (u8)(d >> 8);
             }
@@ -315,11 +315,11 @@ void DMX_AnalyzeFrame(void)
         v = 0;
         for(k = 0; k < 8; k++)
         {
-            t = DMX_BIT * (k + 1) + DMX_BIT / 2;
+            t = RX(DMX_BIT) * (k + 1) + RX(DMX_BIT) / 2;
             j = DmxAt(j, &tj, t, end);
             if(TransStatusData(j) & 1) v |= (u8)(1 << k);
         }
-        j = DmxAt(j, &tj, DMX_BIT * 9 + DMX_BIT / 2, end);
+        j = DmxAt(j, &tj, RX(DMX_BIT) * 9 + RX(DMX_BIT) / 2, end);
         ok = TransStatusData(j) & 1;
         if((j + 1 >= end) && !ok) break;             // capture ended inside the slot
         r = FrAdd(i, j);
@@ -558,7 +558,7 @@ void UART_AnalyzeFrame(void)
     u8  msb = (gInputSubParam[IN_UART][UART_BIT_ORDER] != LSB);
     u8  last = 1, lv, v, k, ok = 1, *r;
     u16 i, j, lim = FrLimit();
-    u32 bit = 1000000 / BaudRate[gInputSubParam[IN_UART][UART_BAUD_RATE]];
+    u32 bit = RX(1000000 / BaudRate[gInputSubParam[IN_UART][UART_BAUD_RATE]]);
     u32 t = 0, tj, ts, busy = 0;
 
     FrBegin();
@@ -1031,7 +1031,7 @@ void CAN_AnalyzeFrame(void)
     u8  inv = gInputSubParam[IN_CAN][IN_CAN_INVERT];
     u8  lvl, runL;
     u16 i, runS;
-    u32 T = CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]], runD;
+    u32 T = RX(CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]]), runD;
 
     FrBegin();
     memset(&cx, 0, sizeof(cx));
@@ -1250,7 +1250,7 @@ static void UsbFinish(u16 s1)
     UsbAbort();
 }
 
-// One line state run: class, length in 10 ns units, first sample
+// One line state run: class, length in counts, first sample
 static void UsbConsume(u8 c, u32 d, u16 s)
 {
     u32 nb = (d * 3 + us.num / 2) / us.num, k;
@@ -1304,8 +1304,8 @@ void USB_AnalyzeFrame(void)
     FrBegin();
     memset(&us, 0, sizeof(us));
     us.ls = (gInputSubParam[IN_USB][IN_USB_SPEED] == 0);
-    us.num = us.ls ? 200 : 25;                  // bit time = num / 3 units
-    glitch = us.ls ? 22 : 3;
+    us.num = RX(us.ls ? 200 : 25);              // bit time = num / 3 counts
+    glitch = RX(us.ls ? 22 : 3);
     us.idleJ = 1;
 
     for(i = TRI_START_NUM; i <= RECORD_DEPTH; i++)

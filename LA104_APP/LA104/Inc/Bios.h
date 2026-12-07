@@ -132,6 +132,9 @@ extern SUBITEM_Struct SubItem;
 extern u8  gSamplBuf[], gLCD_Buf[], gLCD_Backup[];
 extern u8  gBeepFlag, gStandByFlag;
 extern u16 gSysCnt, gFullmS, gStandbyCnt, gAutoPwrCnt;
+extern u8  gRateQ;                             // sample counts per 20 ns: 1 = 50M, 2 = 100M, 4 = 200M
+#define RX(u)    (((u) * gRateQ + 1) / 2)      // 10 ns units to sample counts
+#define NSEC(c)  ((c) * 5 * (4 / gRateQ))      // sample counts to ns
 extern u16 gTimeBase, gBatVol, gUSB_Vol;
 
 u32  __Bios(u8 Item, u32 Var);

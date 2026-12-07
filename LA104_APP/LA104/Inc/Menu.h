@@ -101,11 +101,11 @@ enum
 };
 enum
 {
-    IN_USB_SPEED, IN_USB_FORMAT
+    IN_USB_SPEED, IN_USB_FORMAT, IN_USB_RATE
 };
 enum
 {
-    IN_CAN_RATE, IN_CAN_FORMAT, IN_CAN_INVERT
+    IN_CAN_RATE, IN_CAN_FORMAT, IN_CAN_INVERT, IN_CAN_SRATE
 };
 enum
 {
@@ -113,7 +113,7 @@ enum
 };
 enum
 {
-    IN_SWD_FORMAT
+    IN_SWD_FORMAT, IN_SWD_RATE
 };
 enum
 {
@@ -147,6 +147,7 @@ extern uc16 gItemParamStep[], gItemParamBackup[];
 extern u16  gItemParam[];
 extern u16  gT0Posi, gT1Posi, gT2Posi, gZCPosi, gXPosi;
 extern uc32 gTB_Scale[];
+#define SC(tb)  RX(gTB_Scale[tb])           // counts per time base step
 extern u8  gOutSubParam[][SUB_NUM],gInSubIndexNum[][IN_TYPE_NUM],gOutSubIndexNum[][OUT_TYPE_NUM];
 extern uc8 gInSubIndexNumBackup[][IN_TYPE_NUM],gOutSubIndexNumBackup[][OUT_TYPE_NUM];
 extern uc8 gOutSubParamMax[][SUB_NUM],gInSubMaxNum[][IN_TYPE_NUM],gOutSubMaxNum[][OUT_TYPE_NUM];

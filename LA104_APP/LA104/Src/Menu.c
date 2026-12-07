@@ -43,6 +43,7 @@ uc8  BaudRateStr[][7] = { " 4800 ", " 9600 ", " 14400", " 19200", " 38400", " 56
 uc8  CanRateStr[][7] = { " 1000K", " 800K ", " 500K ", " 250K ", " 125K ", " 100K ",
     "  50K ", "  20K ", };
 uc8  UsbSpeedStr[][7] = { " Low  ", " Full ", };
+uc8  SRateStr[][7] = { "  50M ", " 100M ", " 200M " };
 uc8  SourceStr[][7] = { " CH_1 ", " CH_2 ", " CH_3 ", " CH_4 ", };
 
 uc8  Freq_Str[][7] = { " 10Hz ", " 20Hz ", " 50Hz ", " 100Hz",
@@ -138,27 +139,28 @@ uc8  User_SetStr[][16] = {
 uc8  SPI_SetStr[][16] = {
     "CS Enable:     ", "Clock Polarity:", "Clock Phase:   ",
     "Bit Order:     ", "Word Size:     ", "Data Format:   ",
+    "Sample Rate:   ",
 };
 uc8  I2C_SetStr[][16] = {
-    "R/W bit Set 0: ", "Data Format:   ",
+    "R/W bit Set 0: ", "Data Format:   ", "Sample Rate:   ",
 };
 uc8  UART_SetStr[][16] = {
     "Baud Rate:     ", "Data Bits:     ", "Stop Bits:     ",
     "Parity Type:   ", "Bit Order:     ", "Invert Signal: ",
-    "Data Format:   ",
+    "Data Format:   ", "Sample Rate:   ",
 };
 
 uc8  USB_SetStr[][16] = {
-    "Speed:         ", "Data Format:   ",
+    "Speed:         ", "Data Format:   ", "Sample Rate:   ",
 };
 uc8  CAN_SetStr[][16] = {
-    "Bit Rate:      ", "Data Format:   ", "Invert Signal: ",
+    "Bit Rate:      ", "Data Format:   ", "Invert Signal: ", "Sample Rate:   ",
 };
 uc8  DMX_SetStr[][16] = {
-    "Data Format:   ",
+    "Data Format:   ", "Sample Rate:   ",
 };
 uc8  SWD_SetStr[][16] = {
-    "Data Format:   ",
+    "Data Format:   ", "Sample Rate:   ",
 };
 
 uc8  TimeSetStr[][13] = {
@@ -207,7 +209,7 @@ uc8 gItemIndexNumBackup[MENU_NUM] = {
 };
 
 uc8 gInSubMaxNum[][IN_TYPE_NUM] = {
-    { 0, 5, 1, 6, 1, 2, 0, 0 },
+    { 0, 6, 2, 7, 2, 3, 1, 1 },
 };
 
 u8 gInSubIndexNum[][IN_TYPE_NUM] = {
@@ -233,35 +235,35 @@ uc8 gOutSubIndexNumBackup[][OUT_TYPE_NUM] = {
 
 u8 gInputSubParam[][SUB_NUM] = {
     { 0, 0, 0, 0, 0, 0, 0, 0 },
-    { 0, 1, 1, 0, 8, 0, 0, 0 },
-    { 0, 2, 0, 0, 0, 0, 0, 0 },
-    { 7, 8, 1, 0, 0, 0, 0, 0 },
-    { 1, 2, 0, 0, 0, 0, 0, 0 },
-    { 2, 2, 0, 0, 0, 0, 0, 0 },
-    { 2, 0, 0, 0, 0, 0, 0, 0 },
-    { 2, 0, 0, 0, 0, 0, 0, 0 },
+    { 0, 1, 1, 0, 8, 0, 1, 0 },
+    { 0, 2, 1, 0, 0, 0, 0, 0 },
+    { 7, 8, 1, 0, 0, 0, 0, 1 },
+    { 1, 2, 1, 0, 0, 0, 0, 0 },
+    { 2, 2, 0, 1, 0, 0, 0, 0 },
+    { 2, 1, 0, 0, 0, 0, 0, 0 },
+    { 2, 1, 0, 0, 0, 0, 0, 0 },
 };
 
 uc8 gInputSubParamBackup[][SUB_NUM] = {
     { 0, 0, 0, 0, 0, 0, 0, 0 },
-    { 0, 1, 1, 0, 8, 0, 0, 0 },
-    { 0, 2, 0, 0, 0, 0, 0, 0 },
-    { 7, 8, 1, 0, 0, 0, 0, 0 },
-    { 1, 2, 0, 0, 0, 0, 0, 0 },
-    { 2, 2, 0, 0, 0, 0, 0, 0 },
-    { 2, 0, 0, 0, 0, 0, 0, 0 },
-    { 2, 0, 0, 0, 0, 0, 0, 0 },
+    { 0, 1, 1, 0, 8, 0, 1, 0 },
+    { 0, 2, 1, 0, 0, 0, 0, 0 },
+    { 7, 8, 1, 0, 0, 0, 0, 1 },
+    { 1, 2, 1, 0, 0, 0, 0, 0 },
+    { 2, 2, 0, 1, 0, 0, 0, 0 },
+    { 2, 1, 0, 0, 0, 0, 0, 0 },
+    { 2, 1, 0, 0, 0, 0, 0, 0 },
 };
 
 uc8 gInputSubParamMax[][SUB_NUM] = {
     { 0, 0, 0, 0, 0, 0, 0, 0 },
-    { 1, 1, 1, 1, 8, 2, 0, 0 },
-    { 1, 2, 1, 1, 1, 1, 1, 1 },
-    { 11, 8, 1, 0, 1, 0, 2, 1 },
-    { 1, 2, 0, 0, 0, 0, 0, 0 },
-    { 7, 2, 1, 0, 0, 0, 0, 0 },
-    { 2, 0, 0, 0, 0, 0, 0, 0 },
-    { 2, 0, 0, 0, 0, 0, 0, 0 },
+    { 1, 1, 1, 1, 8, 2, 2, 0 },
+    { 1, 2, 2, 1, 1, 1, 1, 1 },
+    { 11, 8, 1, 0, 1, 0, 2, 2 },
+    { 1, 2, 2, 0, 0, 0, 0, 0 },
+    { 7, 2, 1, 2, 0, 0, 0, 0 },
+    { 2, 2, 0, 0, 0, 0, 0, 0 },
+    { 2, 2, 0, 0, 0, 0, 0, 0 },
 };
 
 uc8 gInputSubParamMin[][SUB_NUM] = {
@@ -871,7 +873,7 @@ void ShowPopWindow(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol
         strcat((char *)TempStr, "  ");
         memcpy(&Str[LEN * 2], TempStr, 7);
 
-        u32ToStr_Unit(TempStr, gLastX_Time * 10, (u8 *)TimeUnitStr, 3);
+        u32ToStr_Unit(TempStr, NSEC(gLastX_Time), (u8 *)TimeUnitStr, 3);
         strcat((char *)TempStr, "  ");
         memcpy(&Str[LEN * 3], TempStr, 7);
 
@@ -1088,6 +1090,7 @@ void ShowSubItem(u8 NowMenu, u8 NowItme)
                 strcat((char *)TempStr, "  ");
                 memcpy(&param_str[LEN * 4], TempStr, SIP_PARAM_STR_LEN);
                 memcpy(&param_str[LEN * 5], &DateFormatStr[gInputSubParam[IN_SPI][5]], SIP_PARAM_STR_LEN);
+                memcpy(&param_str[LEN * 6], &SRateStr[gInputSubParam[IN_SPI][6]], SIP_PARAM_STR_LEN);
 
                 ShowSubPop(60, 195, 6 * 24, 6 + 14 * (INPUT_SUB_MAX_NUM + 1), YEL, DAR, char_str, param_str, SIP_PARAM_STR_LEN);
                 break;
@@ -1095,6 +1098,7 @@ void ShowSubItem(u8 NowMenu, u8 NowItme)
                 char_str = (u8 *)I2C_SetStr;
                 memcpy(&param_str[LEN * 0], &ITEM_STStr[gInputSubParam[IN_I2C][0]], I2C_PARAM_STR_LEN);
                 memcpy(&param_str[LEN * 1], &DateFormatStr[gInputSubParam[IN_I2C][1]], I2C_PARAM_STR_LEN);
+                memcpy(&param_str[LEN * 2], &SRateStr[gInputSubParam[IN_I2C][2]], I2C_PARAM_STR_LEN);
 
                 ShowSubPop(60, 195, 6 * 24, 6 + 14 * (INPUT_SUB_MAX_NUM + 1), YEL, DAR, char_str, param_str, I2C_PARAM_STR_LEN);
                 break;
@@ -1110,6 +1114,7 @@ void ShowSubItem(u8 NowMenu, u8 NowItme)
                 memcpy(&param_str[LEN * 4], (gInputSubParam[IN_UART][4] ? "  MSB " : "  LSB "), UART_PARAM_STR_LEN);
                 memcpy(&param_str[LEN * 5], (gInputSubParam[IN_UART][5] ? "  Yes " : "  No  "), UART_PARAM_STR_LEN);
                 memcpy(&param_str[LEN * 6], &DateFormatStr[gInputSubParam[IN_UART][6]], UART_PARAM_STR_LEN);
+                memcpy(&param_str[LEN * 7], &SRateStr[gInputSubParam[IN_UART][7]], UART_PARAM_STR_LEN);
 
                 ShowSubPop(60, 195, 6 * 25, 6 + 14 * (INPUT_SUB_MAX_NUM + 1), YEL, DAR, char_str, param_str, UART_PARAM_STR_LEN);
                 break;
@@ -1117,6 +1122,7 @@ void ShowSubItem(u8 NowMenu, u8 NowItme)
                 char_str = (u8 *)USB_SetStr;
                 memcpy(&param_str[LEN * 0], &UsbSpeedStr[gInputSubParam[IN_USB][IN_USB_SPEED]], UART_PARAM_STR_LEN);
                 memcpy(&param_str[LEN * 1], &DateFormatStr[gInputSubParam[IN_USB][IN_USB_FORMAT]], UART_PARAM_STR_LEN);
+                memcpy(&param_str[LEN * IN_USB_RATE], &SRateStr[gInputSubParam[IN_USB][IN_USB_RATE]], UART_PARAM_STR_LEN);
 
                 ShowSubPop(60, 195, 6 * 25, 6 + 14 * (INPUT_SUB_MAX_NUM + 1), YEL, DAR, char_str, param_str, UART_PARAM_STR_LEN);
                 break;
@@ -1125,18 +1131,21 @@ void ShowSubItem(u8 NowMenu, u8 NowItme)
                 memcpy(&param_str[LEN * 0], &CanRateStr[gInputSubParam[IN_CAN][IN_CAN_RATE]], UART_PARAM_STR_LEN);
                 memcpy(&param_str[LEN * 1], &DateFormatStr[gInputSubParam[IN_CAN][IN_CAN_FORMAT]], UART_PARAM_STR_LEN);
                 memcpy(&param_str[LEN * 2], (gInputSubParam[IN_CAN][IN_CAN_INVERT] ? "  Yes " : "  No  "), UART_PARAM_STR_LEN);
+                memcpy(&param_str[LEN * IN_CAN_SRATE], &SRateStr[gInputSubParam[IN_CAN][IN_CAN_SRATE]], UART_PARAM_STR_LEN);
 
                 ShowSubPop(60, 195, 6 * 25, 6 + 14 * (INPUT_SUB_MAX_NUM + 1), YEL, DAR, char_str, param_str, UART_PARAM_STR_LEN);
                 break;
             case IN_DMX:
                 char_str = (u8 *)DMX_SetStr;
                 memcpy(&param_str[LEN * 0], &DateFormatStr[gInputSubParam[IN_DMX][IN_DMX_FORMAT]], UART_PARAM_STR_LEN);
+                memcpy(&param_str[LEN * 1], &SRateStr[gInputSubParam[IN_DMX][1]], UART_PARAM_STR_LEN);
 
                 ShowSubPop(60, 195, 6 * 25, 6 + 14 * (INPUT_SUB_MAX_NUM + 1), YEL, DAR, char_str, param_str, UART_PARAM_STR_LEN);
                 break;
             case IN_SWD:
                 char_str = (u8 *)SWD_SetStr;
                 memcpy(&param_str[LEN * 0], &DateFormatStr[gInputSubParam[IN_SWD][IN_SWD_FORMAT]], UART_PARAM_STR_LEN);
+                memcpy(&param_str[LEN * IN_SWD_RATE], &SRateStr[gInputSubParam[IN_SWD][IN_SWD_RATE]], UART_PARAM_STR_LEN);
 
                 ShowSubPop(60, 195, 6 * 25, 6 + 14 * (INPUT_SUB_MAX_NUM + 1), YEL, DAR, char_str, param_str, UART_PARAM_STR_LEN);
                 break;
@@ -1819,7 +1828,7 @@ void ShowScaleRuleTime(u16 x0, u16 y0, u16 Length, u8 Multiple)
                 Set_Posi(x, y);
                 Set_Color(BLK, GRAY);
 
-                u32ToStr_Unit(Str, i * Scale / 2 + StartTime * 10, (u8 *)TimeUnitStr, 3);
+                u32ToStr_Unit(Str, i * Scale / 2 + NSEC(StartTime), (u8 *)TimeUnitStr, 3);
                 Len = strlen((char *)Str);
                 strncat((char *)Str, (char *)"       ", (7 - Len));
 
@@ -2065,16 +2074,16 @@ void ShowTimeMarkValue(void)
     u32 TimeMark = 0;
     //T1_Time=StartTime+T1Cnt/5*gTB_Scale[gItemParam[TIMEBASE]]
 
-    TimeMark1 = gLastX_Time + gItemParam[T1POSI] * gTB_Scale[gItemParam[TIMEBASE]] / TIME_TO_POINT;
-    u32ToStr_Unit(Str, TimeMark1 * 10, (u8 *)TimeUnitStr, 3);
+    TimeMark1 = gLastX_Time + gItemParam[T1POSI] * SC(gItemParam[TIMEBASE]) / TIME_TO_POINT;
+    u32ToStr_Unit(Str, NSEC(TimeMark1), (u8 *)TimeUnitStr, 3);
     Length = strlen((char *)Str);
     strncat((char *)Str, (char *)"      ", (6 - Length));
     Set_Color(BLK, WHT);
 //  Show_Str6x8(256 + 18,  TEST_Y + 37, PRN, THIN, "      ");
     Show_Str6x8(256 + 18,  TEST_Y + 37, PRN, THIN, Str);
 
-    TimeMark2 = gLastX_Time + gItemParam[T2POSI] * gTB_Scale[gItemParam[TIMEBASE]] / TIME_TO_POINT;
-    u32ToStr_Unit(Str, TimeMark2 * 10, (u8 *)TimeUnitStr, 3);
+    TimeMark2 = gLastX_Time + gItemParam[T2POSI] * SC(gItemParam[TIMEBASE]) / TIME_TO_POINT;
+    u32ToStr_Unit(Str, NSEC(TimeMark2), (u8 *)TimeUnitStr, 3);
     Length = strlen((char *)Str);
     strncat((char *)Str, (char *)"      ", (6 - Length));
     Set_Color(BLK, WHT);
@@ -2089,7 +2098,7 @@ void ShowTimeMarkValue(void)
     {
         TimeMark = gItemParam[T1POSI] - gItemParam[T2POSI];
     }
-    TimeMark = TimeMark * gTB_Scale[gItemParam[TIMEBASE]] / TIME_TO_POINT;
+    TimeMark = TimeMark * SC(gItemParam[TIMEBASE]) / TIME_TO_POINT;
 
     u32ToStr_Unit(Str, TimeMark * 10, (u8 *)TimeUnitStr, 3);
     Length = strlen((char *)Str);

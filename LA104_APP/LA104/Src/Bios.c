@@ -21,6 +21,7 @@ u16  gSysCnt = 0;
 u16  gStandbyCnt = 0;
 u16  gAutoPwrCnt = 0;
 u16  gFullmS = 0;
+u8   gRateQ = 2;
 u16  gTimeBase = 0;
 u16  gBatVol = 4200, gUSB_Vol;
 

@@ -48,6 +48,7 @@ void ShortcutZoomDec(void);
 void ShowAbout(void);
 void ShowSysInfo(void);
 void ShowRateTest(void);
+u8   ApplyRate(void);
 u8   TransStatusInfo(u16 Num);
 u8   ZC_Scale(void);
 u8   TransStatusData(u16 Num);
