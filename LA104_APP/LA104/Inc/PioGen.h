@@ -304,7 +304,7 @@ static void PgSwBits(u32 v, u8 n)
     for(i = 0; i < n; i++) PgSwBit((u8)((v >> i) & 1));
 }
 
-// Line reset, JTAG to SWD, line reset, IDCODE read answered with 0x1BA01477
+// Idle clocks, line reset, JTAG to SWD, line reset, IDCODE read answered with 0x1BA01477
 static void PgSwd(void)
 {
     u32 id = 0x1BA01477UL;
@@ -312,6 +312,7 @@ static void PgSwd(void)
 
     PgN = 0;
     PgAdd(0, 4);
+    PgSwBits(0, 72);                               // idle clocks, the trigger skips early falls
     PgSwBits(0xFFFFFFFFUL, 32);
     PgSwBits(0xFFFFFFFFUL, 20);
     PgSwBits(0xE79E, 16);
