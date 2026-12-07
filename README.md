@@ -123,6 +123,9 @@ Setting menu, item About. Shows author, web, code and donation link, hardware in
 
 Setting menu, item SysInfo. Shows product number, vendor string, license state, LCD and FPGA model, USB disk spec and capacity, MCU flash size, the MCU unique ID, external power and the FPGA clock path (MCO, PA8, TIM1 registers, core clock). K3 or K4 returns.
 
+![SysInfo](https://github.com/user-attachments/files/35969902/IMG_000.BMP)
+
+
 
 ### Sample rate per decoder
 
