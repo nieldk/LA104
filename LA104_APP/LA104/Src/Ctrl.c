@@ -1180,6 +1180,7 @@ static u8 RateCap(u32 *r)
     Delay_mS(1);
   }
   if (!(info & FPGA_TRI)) return 1;
+  *r = 0;
   for (i = 0; i < 500; i++)                           // same settle as Process
   {
     if (FPGA_ReadWrite(FPGA_INFO, 0, 0) & (FPGA_FULL << 8)) break;
@@ -1205,6 +1206,7 @@ static u8 RateCap(u32 *r)
     }
   }
 
+  *r = i;                                             // edges seen, shown on failure
   if (i < TRI_START_NUM + 20) return 2;
   for (j = TRI_START_NUM + 2; j + 3 < i; j++, k++)    // skip first interval and the tail
   {
@@ -1213,7 +1215,11 @@ static u8 RateCap(u32 *r)
     if (d < mn) mn = d;
     if (d > mx) mx = d;
   }
-  if (mx - mn > mn / 4) return 3;
+  if (mx - mn > mn / 4)
+  {
+    *r = (mn << 12) | ((mx > 0xFFF) ? 0xFFF : mx);                 // shown on failure, counts
+    return 3;
+  }
   *r = sum * 50 / k;                                  // counts / (k * 2 us), MHz x 100
   return 0;
 }
@@ -1223,7 +1229,9 @@ static void RateLine(u8 Row, const char *Label, u8 St, u32 r)
   u8 n[28];
 
   if (St == 0) sprintf((char *)n, "%lu.%02lu MHz  ", (unsigned long)(r / 100), (unsigned long)(r % 100));
-  else         sprintf((char *)n, "%s", (St == 1) ? "no trigger" : (St == 2) ? "too few edges" : "unstable");
+  else if (St == 1) sprintf((char *)n, "no trigger");
+  else if (St == 2) sprintf((char *)n, "edges %lu", (unsigned long)r);
+  else              sprintf((char *)n, "min %lu max %lu", (unsigned long)(r >> 12), (unsigned long)(r & 0xFFF));
   AboutLine(Row, Label, n);
 }
 
