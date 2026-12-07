@@ -219,10 +219,11 @@ static u8 CsvSave(s16 FileNo)
     u8 pFileName[12] = "DATA    CSV";
     u16 pCluster[3];
     u32 pDirAddr[1];
-    u32 i, k = 0, l = 0, Rvalue = DISK_RW_ERR, length;
+    u32 i, k = 0, l = 0, Rvalue = DISK_RW_ERR, length, Len;
     u8 Num[22];
     u8 count;
     u8 CH_Status = 0;
+    u32 Cnt = 0, End;                   // counts, end row
     u64 TransTime = 0;                  // ns
     u64 v;
     u8 tmp[21];
@@ -241,12 +242,19 @@ static u8 CsvSave(s16 FileNo)
     memcpy(&DiskBuf[k], "\r\n", 2);
     k += 2;
 
-    for(i = TRI_START_NUM; i < RECORD_DEPTH - 3; i++)
+    End = TRI_START_NUM + 1;                                             // stop at the last edge
+    for(i = TRI_START_NUM + 1; i < RECORD_DEPTH - 3; i++)
+    {
+        if(TransStatusData(i) != TransStatusData(i - 1)) End = i + 1;
+    }
+
+    for(i = TRI_START_NUM; i < End; i++)
     {
         CH_Status = TransStatusData(i);
         if (i > TRI_START_NUM)
         {
-            TransTime += NSEC(TransformTime(i));
+            Cnt += TransformTime(i);
+            TransTime = NSEC(Cnt);                                       // no per-record rounding
         }
         memset(Num, 0, 12);                                              // Time
         v = TransTime;                                                   // at least 10 digits
@@ -315,6 +323,7 @@ static u8 CsvSave(s16 FileNo)
         }
     }                                                                    // End of loop
 
+    Len = l * length + k;                                                // exact size
     if(k != 0)
     {
         memset(&DiskBuf[k], 0x20, (length - k));
@@ -322,7 +331,7 @@ static u8 CsvSave(s16 FileNo)
         if(ProgFileSec(DiskBuf, pCluster) != OK) return FILE_RW_ERR;     // Write data
         PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (l++ >> 1) & 3);              // Progress indicator
     }
-    if(CloseFile(DiskBuf, l * length, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
+    if(CloseFile(DiskBuf, Len, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
     if(gItemParam[SAVECSV] < 255) gItemParam[SAVECSV]++;
     return OK;
 }
@@ -812,6 +821,7 @@ static u8 DecSave(u16 FileNo)
     u8  pFileName[12] = "DEC_    CSV";
     u16 pCluster[3];
     u32 pDirAddr[1];
+    u32 Len;
     u8  Type = gItemParam[INTYPE], Err = 0;
     const char *hd = FrCsvHead(Type);
 
@@ -839,6 +849,7 @@ static u8 DecSave(u16 FileNo)
     }
     if(Err) return 7;
 
+    Len = (u32)gVl * 4096 + gVk;               // exact length
     if(gVk != 0)
     {
         memset(&DiskBuf[gVk], 0x20, 4096 - gVk);
@@ -846,7 +857,7 @@ static u8 DecSave(u16 FileNo)
         if(ProgFileSec(DiskBuf, pCluster) != OK) return 7;
         PrintClk(SAVE_ICO_X0, SAVE_ICO_Y0, (gVl++ >> 1) & 3);
     }
-    if(CloseFile(DiskBuf, (u32)gVl * 4096, pCluster, pDirAddr) != OK) return 8;
+    if(CloseFile(DiskBuf, Len, pCluster, pDirAddr) != OK) return 8;
     if(gItemParam[SAVEDEC] < 255) gItemParam[SAVEDEC]++;
     return OK;
 }
