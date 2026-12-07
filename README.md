@@ -126,7 +126,7 @@ Setting menu, item SysInfo. Shows product number, vendor string, license state, 
 
 ### Sample rate per decoder
 
-Each decoder (SPI, I2C, UART, USB, CAN, DMX, SWD) has a Sample Rate row in its input sub menu: 50M, 100M (default) or 133M. The rate is set by the TIM1 period on PA8 (ARR 7, 3 or 2) and applied when the decoder or the row is changed and before each capture. Time bases, markers, decoder timing, CSV, VCD and SaveSr follow the rate in use. CAN falls back to a lower rate when the 10 bit idle trigger width would not fit the 16 bit trigger counter (20K at 133M). 200M (ARR 1) is not offered: RateTest on a device captured only 12 edges there. At 133M the sample period is 7.5 ns, VCD uses a 1 ps timescale and SaveSr states 133333333 Hz. At 50M the 10 ns time base step is rounded to one sample. Settings files saved before this row exist load it as 50M.
+Each decoder (SPI, I2C, UART, USB, CAN, DMX, SWD) has a Sample Rate row in its input sub menu: 50M, 100M (default) or 133M. The rate is set by the TIM1 period on PA8 (ARR 7, 3 or 2) and applied when the decoder or the row is changed and before each capture. Time bases, markers, decoder timing, CSV, VCD and SaveSr follow the rate in use. CAN and UART fall back to a lower rate when their idle trigger width (10 bit times) would not fit the 16 bit trigger counter (CAN 20K at 133M, UART below 38400 baud at 133M). At UART 4800 even 50M is too fast and the width is clamped to 6 bit times. 200M (ARR 1) is not offered: RateTest on a device captured only 12 edges there. At 133M the sample period is 7.5 ns, VCD uses a 1 ps timescale and SaveSr states 133333333 Hz. At 50M the 10 ns time base step is rounded to one sample. Settings files saved before this row exist load it as 50M.
 
 ### RateTest
 

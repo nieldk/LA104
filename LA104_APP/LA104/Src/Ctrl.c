@@ -118,9 +118,9 @@ void DefaultTir(u8 Type)
     gItemParam[TIMEBASE] = tb;
     AzOn = 0;
     break;
-  case IN_UART:                           // start bit after 12 idle bits
+  case IN_UART:                           // start bit after 10 idle bits, more than any run inside a frame
     cond = gInputSubParam[IN_UART][UART_INVERT_SIGN] ? 0x01 : 0;
-    w = 12 * (1000000 / BaudRate[gInputSubParam[IN_UART][UART_BAUD_RATE]]);
+    w = 10 * (1000000 / BaudRate[gInputSubParam[IN_UART][UART_BAUD_RATE]]);
     tb = gItemParam[TIMEBASE];            // finer base only when the width would not resolve
     while ((tb > gItemParamMin[TIMEBASE]) && (SC(tb) > RX(w))) tb--;
     gItemParam[TIMEBASE] = tb;
@@ -1279,6 +1279,8 @@ static u8 RateWanted(u8 t)
   if (p > 2) p = 1;
   if (t == IN_CAN)                                    // idle width must fit the 16 bit trigger counter
     while ((p > 0) && (10UL * CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]] * RateN[p] / 6 > 0xFFFF)) p--;
+  if (t == IN_UART)                                   // slow bauds: lower rate until 10 idle bits fit, else the width is clamped
+    while ((p > 0) && (10UL * (1000000 / BaudRate[gInputSubParam[IN_UART][UART_BAUD_RATE]]) * RateN[p] / 6 > 0xFFFF)) p--;
   return p;
 }
 
