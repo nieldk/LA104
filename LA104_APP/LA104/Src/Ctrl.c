@@ -1396,6 +1396,8 @@ void PIO_SendData(u8 Type)
     break;
   case OUT_UART:
     memcpy(Buf, "LA104UART", 9);
+    ProgmIO_UARTTx(0xFF);                          // test: first BIOS call may lose its byte
+    __Bios(DELAYuS, 100);
     for (i = 0; i < 9; i++)
     {
       ProgmIO_UARTTx(Buf[i]);
