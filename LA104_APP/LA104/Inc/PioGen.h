@@ -136,6 +136,8 @@ static void PgI2cPre(void)
         PgAdd(1, 1);
         PgAdd(0, 1);
     }
+    PgAdd(1, 23);                                  // 24 us high, then one fall with SCL low: the
+    PgAdd(0, 1);                                   // first idle-width fall is skipped by the FPGA
     PgAdd(1, 1);
     PgAdd(3, 22);                                  // idle 24 us, longer than any SDA run in a frame
     PgSda = 1;
