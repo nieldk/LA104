@@ -363,6 +363,9 @@ u8 Save_Csv(s16 FileNo)
 static u16  gVk, gVl;
 static u16 *gVcl;
 
+extern u8  gPgDiag, gPgPre, gPgPost;
+extern u16 gPgMs;
+
 static u8 VcdPut(u8 c)
 {
     DiskBuf[gVk++] = c;
@@ -428,6 +431,16 @@ static u8 VcdSave(u16 FileNo)
     Err |= VcdStr((gRateN == 8) ? "$timescale 1 ps $end\r\n$scope module la104 $end\r\n" :
                       (gRateN == 3) ? "$timescale 20 ns $end\r\n$scope module la104 $end\r\n" :
                       "$timescale 10 ns $end\r\n$scope module la104 $end\r\n");
+    if(gPgDiag)                                // K4 output: arm to K4 ms, FPGA info bits before and after
+    {
+        Err |= VcdStr("$comment arm_ms ");
+        Err |= VcdNum(gPgMs);
+        Err |= VcdStr(" pre ");
+        Err |= VcdNum(gPgPre);
+        Err |= VcdStr(" post ");
+        Err |= VcdNum(gPgPost);
+        Err |= VcdStr(" $end\r\n");
+    }
     for(ch = 0; ch < 4; ch++)
     {
         Err |= VcdStr("$var wire 1 ");
