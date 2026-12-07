@@ -117,7 +117,7 @@ Power on with the first button held, then copy the .hex file to the DFU drive, o
 
 Setting menu, item About. Shows author, web, code and donation link, hardware info from the BIOS (product, revision, MCU, DFU version, serial, battery) and the build date. K3 or K4 returns.
 
-![About screen](doc/about.jpg)
+![About](https://github.com/user-attachments/files/35971250/IMG_000.BMP)
 
 ### SysInfo
 
