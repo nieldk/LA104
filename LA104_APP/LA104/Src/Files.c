@@ -223,7 +223,7 @@ static u8 CsvSave(s16 FileNo)
     u8 Num[22];
     u8 count;
     u8 CH_Status = 0;
-    u32 Cnt = 0, End;                   // counts, end row
+    u32 Cnt = 0, Tot = 0, End;          // counts, end row
     u64 TransTime = 0;                  // ns
     u64 v;
     u8 tmp[21];
@@ -247,14 +247,24 @@ static u8 CsvSave(s16 FileNo)
     {
         if(TransStatusData(i) != TransStatusData(i - 1)) End = i + 1;
     }
+    for(i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++) Tot += TransformTime(i);
 
-    for(i = TRI_START_NUM; i < End; i++)
+    for(i = TRI_START_NUM; i <= End; i++)                                // i == End: end row
     {
-        CH_Status = TransStatusData(i);
-        if (i > TRI_START_NUM)
+        if(i == End)
         {
-            Cnt += TransformTime(i);
-            TransTime = NSEC(Cnt);                                       // no per-record rounding
+            if(Tot <= Cnt) break;                                        // same as the VCD end mark
+            Cnt = Tot;
+            TransTime = NSEC(Cnt);
+        }
+        else
+        {
+            CH_Status = TransStatusData(i);
+            if (i > TRI_START_NUM)
+            {
+                Cnt += TransformTime(i);
+                TransTime = NSEC(Cnt);                                   // no per-record rounding
+            }
         }
         memset(Num, 0, 12);                                              // Time
         v = TransTime;                                                   // at least 10 digits
