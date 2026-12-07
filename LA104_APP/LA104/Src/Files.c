@@ -241,10 +241,10 @@ static u8 CsvSave(s16 FileNo)
     memcpy(&DiskBuf[k], "\r\n", 2);
     k += 2;
 
-    for(i = TRI_START_NUM; i < RECORD_DEPTH - 3; i++)
+    for(i = REC0; i < RECORD_DEPTH - 3; i++)
     {
         CH_Status = TransStatusData(i);
-        if (i > TRI_START_NUM)
+        if (i > REC0)
         {
             TransTime += NSEC(TransformTime(i));
         }
@@ -419,7 +419,7 @@ static u8 VcdSave(u16 FileNo)
     }
     Err |= VcdStr("$upscope $end\r\n$enddefinitions $end\r\n#0\r\n$dumpvars\r\n");
 
-    Last = TransStatusData(TRI_START_NUM);
+    Last = TransStatusData(REC0);
     for(ch = 0; ch < 4; ch++)
     {
         Err |= VcdPut('0' + ((Last >> ch) & 1));
@@ -428,7 +428,7 @@ static u8 VcdSave(u16 FileNo)
     }
     Err |= VcdStr("$end\r\n");
 
-    for(i = TRI_START_NUM + 1; (i < RECORD_DEPTH) && !Err; i++)
+    for(i = REC0 + 1; (i < RECORD_DEPTH) && !Err; i++)
     {
         TransTime += TransformTime(i);
         Cur = TransStatusData(i);
@@ -678,7 +678,7 @@ static u8 SrSave(u16 FileNo)
     Make_Filename(FileNo, pFileName);
     if(OpenFileWr(DiskBuf, pFileName, pCluster, pDirAddr) != OK) return DISK_RW_ERR;
 
-    for(i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++) T += TransformTime(i);
+    for(i = REC0 + 1; i < RECORD_DEPTH; i++) T += TransformTime(i);
     End  = T + 1;                                               // last state lasts one sample
     D    = (End + SR_MAX_SMP - 1) / SR_MAX_SMP;                 // decimation factor
     Rate = (50000000UL * gRateN / 3 + D / 2) / D;
@@ -703,10 +703,10 @@ static u8 SrSave(u16 FileNo)
     Err |= SrBits(1, 1);                                        // last block
     Err |= SrBits(1, 2);                                        // fixed codes
 
-    s  = TransStatusData(TRI_START_NUM);
+    s  = TransStatusData(REC0);
     T  = 0;
     c0 = 0;
-    for(i = TRI_START_NUM + 1; (i < RECORD_DEPTH) && !Err; i++)
+    for(i = REC0 + 1; (i < RECORD_DEPTH) && !Err; i++)
     {
         T += TransformTime(i);
         c1 = (T + D - 1) / D;
@@ -794,7 +794,7 @@ static u8 DecEmit(u16 s0, const u8 *line)
 {
     if(s0 < gDcur)
     {
-        gDcur = TRI_START_NUM;
+        gDcur = REC0;
         gDt = 0;
     }
     while((gDcur < s0) && (gDcur + 1 < RECORD_DEPTH)) gDt += TransformTime(++gDcur);
@@ -822,7 +822,7 @@ static u8 DecSave(u16 FileNo)
     gVk = 0;
     gVl = 0;
     gVcl = pCluster;
-    gDcur = TRI_START_NUM;
+    gDcur = REC0;
     gDt = 0;
 
     Err |= VcdStr(hd);

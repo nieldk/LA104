@@ -134,7 +134,7 @@ static u8 *FrAdd(u16 s0, u16 s1)
 // Turn the stored end sample of each frame into the time since the previous end
 static void FrEnd(void)
 {
-    u16 k, s, e, prev = TRI_START_NUM;
+    u16 k, s, e, prev = REC0;
     u32 t;
 
     for(k = 0; k < gFrCnt; k++)
@@ -287,10 +287,10 @@ void DMX_AnalyzeFrame(void)
     u8  v, ok, prev, st, *r;
 
     FrBegin();
-    for(end = TRI_START_NUM + 1; end < RECORD_DEPTH; end++)     // first unused record
+    for(end = REC0 + 1; end < RECORD_DEPTH; end++)     // first unused record
         if(TransStatusInfo(end) & FPGA_EMPTY) break;
-    prev = TransStatusData(TRI_START_NUM) & 1;
-    for(i = TRI_START_NUM + 1; i + 1 < end; i++)
+    prev = TransStatusData(REC0) & 1;
+    for(i = REC0 + 1; i + 1 < end; i++)
     {
         st = TransStatusData(i) & 1;
         if(!(prev && !st)) { prev = st; continue; }
@@ -392,7 +392,7 @@ static u16 FrLimit(void)
 {
     u16 e;
 
-    for(e = TRI_START_NUM + 1; e < RECORD_DEPTH; e++)
+    for(e = REC0 + 1; e < RECORD_DEPTH; e++)
         if(TransStatusInfo(e) & FPGA_EMPTY) break;
     return e;
 }
@@ -408,7 +408,7 @@ void SPI_AnalyzeFrame(void)
     u16 i, s0 = 0, lim = FrLimit();
 
     FrBegin();
-    for(i = TRI_START_NUM; i < lim; i++)
+    for(i = REC0; i < lim; i++)
     {
         st = TransStatusData(i);
         now = (st >> 2) & 1;
@@ -479,7 +479,7 @@ void IIC_AnalyzeFrame(void)
     u16 i, s0 = 0, lim = FrLimit();
 
     FrBegin();
-    for(i = TRI_START_NUM; i < lim; i++)
+    for(i = REC0; i < lim; i++)
     {
         sda = TransStatusData(i) & 1;
         scl = (TransStatusData(i) >> 1) & 1;
@@ -562,7 +562,7 @@ void UART_AnalyzeFrame(void)
     u32 t = 0, tj, ts, busy = 0;
 
     FrBegin();
-    for(i = TRI_START_NUM; i + 1 < lim; i++)
+    for(i = REC0; i + 1 < lim; i++)
     {
         lv = TransStatusData(i) & 1;
         if(last && !lv && (t >= busy))
@@ -775,10 +775,10 @@ void SWD_AnalyzeFrame(void)
 
     FrBegin();
     memset(&sw, 0, sizeof(sw));
-    st = TransStatusData(TRI_START_NUM);
+    st = TransStatusData(REC0);
     clkL = st & 1;
     dioL = (st >> 1) & 1;
-    for(i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++)
+    for(i = REC0 + 1; i < RECORD_DEPTH; i++)
     {
         st = TransStatusData(i);
         clk = st & 1;
@@ -873,7 +873,7 @@ static void CanEmit(u16 s1)
 {
     u8 *r;
 
-    if((cx.s0 == TRI_START_NUM) && !(cx.fl & CAN_CRCOK))    // partial frame at capture start
+    if((cx.s0 == REC0) && !(cx.fl & CAN_CRCOK))    // partial frame at capture start
     {
         cx.st = 0;
         return;
@@ -1036,10 +1036,10 @@ void CAN_AnalyzeFrame(void)
     FrBegin();
     memset(&cx, 0, sizeof(cx));
     cx.rec = 7;                                // assume an idle bus before the capture
-    runS = TRI_START_NUM;
-    runL = (TransStatusData(TRI_START_NUM) & 1) ^ inv;
+    runS = REC0;
+    runL = (TransStatusData(REC0) & 1) ^ inv;
     runD = 0;
-    for(i = TRI_START_NUM; i < RECORD_DEPTH; i++)
+    for(i = REC0; i < RECORD_DEPTH; i++)
     {
         lvl = (TransStatusData(i) & 1) ^ inv;
         if(lvl != runL)
@@ -1308,7 +1308,7 @@ void USB_AnalyzeFrame(void)
     glitch = RX(us.ls ? 22 : 3);
     us.idleJ = 1;
 
-    for(i = TRI_START_NUM; i <= RECORD_DEPTH; i++)
+    for(i = REC0; i <= RECORD_DEPTH; i++)
     {
         if(i < RECORD_DEPTH)
         {
@@ -1579,7 +1579,7 @@ u8 FrSpan(u64 *t0, u64 *t1)
     u64 t = 0;
 
     if(gFrCnt == 0) return 0;
-    for(s = TRI_START_NUM; s < s0; s++) t += TransformTime(s + 1);
+    for(s = REC0; s < s0; s++) t += TransformTime(s + 1);
     *t0 = t;
     t = 0;
     for(k = 0; k < gFrCnt; k++) t += AnalyzeTime[k];

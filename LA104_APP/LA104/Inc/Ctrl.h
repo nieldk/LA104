@@ -14,6 +14,7 @@
 
 #define  TRI_PRE           7
 #define  TRI_START_NUM     10
+#define  REC0              0        // test: decode and export from the first record, pre-trigger included
 #define  PRE_OFFSET        10
 #define  TIME_TO_POINT     5
 #define  TRI_POSI          2
