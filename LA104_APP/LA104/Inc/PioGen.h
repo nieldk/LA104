@@ -10,6 +10,7 @@
 #define PG_CYC_DMX  288     // 250 kbaud
 #define PG_CYC_USB  48      // low speed, 1.5 Mbit/s
 #define PG_CYC_SWD  36      // half bit, 1 MHz SWCLK
+#define PG_CYC_I2C  77      // third of a bit, about 310 kHz SCL
 
 static u8  PgBuf[PG_LEN];
 static u16 PgN;
@@ -118,6 +119,58 @@ static void PgDmx(const u8 *d, u8 n)
         PgAdd(1, 2);
     }
     PgAdd(1, 6);
+}
+
+/*********************************** I2C ************************************/
+
+static u8 PgSda;                                   // SDA level after the last slot
+
+// P1 = SDA (bit0), P2 = SCL (bit1). SDA toggles with SCL low: edges, no START or STOP
+static void PgI2cPre(void)
+{
+    u8 i;
+
+    PgN = 0;
+    for(i = 0; i < 8; i++)
+    {
+        PgAdd(1, 1);
+        PgAdd(0, 1);
+    }
+    PgAdd(1, 1);
+    PgAdd(3, 5);                                   // idle 6 us, the I2C trigger needs 4 us
+    PgSda = 1;
+}
+
+// SCL falls first, SDA changes with SCL low, then SCL rises: 3 slots per bit
+static void PgI2cBit(u8 v)
+{
+    PgAdd(PgSda, 1);
+    PgAdd(v, 1);
+    PgAdd((u8)(v | 2), 1);
+    PgSda = v;
+}
+
+// Byte, MSB first, SDA released high in the ACK slot
+static void PgI2cByte(u8 b)
+{
+    u8 i;
+
+    for(i = 0; i < 8; i++) PgI2cBit((u8)((b >> (7 - i)) & 1));
+    PgI2cBit(1);
+}
+
+static void PgI2cWr(u8 dev, u8 reg, u8 dat)
+{
+    PgAdd(2, 1);                                   // START
+    PgSda = 0;
+    PgI2cByte(dev);
+    PgI2cByte(reg);
+    PgI2cByte(dat);
+    PgAdd(PgSda, 1);                               // STOP
+    PgAdd(0, 1);
+    PgAdd(2, 1);
+    PgAdd(3, 6);
+    PgSda = 1;
 }
 
 /*********************************** USB ************************************/

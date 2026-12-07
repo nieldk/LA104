@@ -125,6 +125,12 @@ void DefaultTir(u8 Type)
     while ((tb > gItemParamMin[TIMEBASE]) && (SC(tb) > RX(w))) tb--;
     gItemParam[TIMEBASE] = tb;
     break;
+  case IN_I2C:                            // START after 4 us of idle SDA
+    w = 400;
+    tb = gItemParam[TIMEBASE];
+    while ((tb > gItemParamMin[TIMEBASE]) && (SC(tb) > RX(w))) tb--;
+    gItemParam[TIMEBASE] = tb;
+    break;
   case IN_DMX:                            // end of break
     cond = 0x01;
     w = DMX_BREAK;
@@ -1399,9 +1405,10 @@ void PIO_SendData(u8 Type)
     ProgmIO_SPIWr(STRLEN, Buf);
     break;
   case OUT_I2C:
-    ProgmIO_I2CWr(0x01, 0x00, 0x04);
-    __Bios(DELAYuS, 50);
-    ProgmIO_I2CWr(0x10, 0x22, 0x33);
+    PgI2cPre();
+    PgI2cWr(0x01, 0x00, 0x04);
+    PgI2cWr(0x10, 0x22, 0x33);
+    PgPlay(PG_CYC_I2C, 1);
     break;
   case OUT_UART:
     memcpy(Buf, "LA104UART", 9);
