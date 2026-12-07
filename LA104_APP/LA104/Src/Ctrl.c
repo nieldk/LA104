@@ -125,8 +125,8 @@ void DefaultTir(u8 Type)
     while ((tb > gItemParamMin[TIMEBASE]) && (SC(tb) > RX(w))) tb--;
     gItemParam[TIMEBASE] = tb;
     break;
-  case IN_I2C:                            // START after 4 us of idle SDA
-    w = 400;
+  case IN_I2C:                            // START after 20 us of idle SDA, more than any run inside a frame
+    w = 2000;
     tb = gItemParam[TIMEBASE];
     while ((tb > gItemParamMin[TIMEBASE]) && (SC(tb) > RX(w))) tb--;
     gItemParam[TIMEBASE] = tb;

@@ -137,7 +137,7 @@ static void PgI2cPre(void)
         PgAdd(0, 1);
     }
     PgAdd(1, 1);
-    PgAdd(3, 5);                                   // idle 6 us, the I2C trigger needs 4 us
+    PgAdd(3, 22);                                  // idle 24 us, longer than any SDA run in a frame
     PgSda = 1;
 }
 
@@ -169,7 +169,7 @@ static void PgI2cWr(u8 dev, u8 reg, u8 dat)
     PgAdd(PgSda, 1);                               // STOP
     PgAdd(0, 1);
     PgAdd(2, 1);
-    PgAdd(3, 6);
+    PgAdd(3, 22);
     PgSda = 1;
 }
 
