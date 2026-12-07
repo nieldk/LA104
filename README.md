@@ -121,8 +121,12 @@ Setting menu, item About. Shows author, web, code and donation link, hardware in
 
 ### SysInfo
 
-Setting menu, last item (SysInfo). Shows product number, vendor string, license state, LCD and FPGA model, USB disk spec and capacity, MCU flash size, the MCU unique ID, external power and the FPGA clock path (MCO, PA8, TIM1 registers, core clock). K3 or K4 returns.
+Setting menu, item SysInfo. Shows product number, vendor string, license state, LCD and FPGA model, USB disk spec and capacity, MCU flash size, the MCU unique ID, external power and the FPGA clock path (MCO, PA8, TIM1 registers, core clock). K3 or K4 returns.
 
+
+### RateTest
+
+Setting menu, item RateTest. Wire P1 to CH1. K4 sends 500 pulse slots of 2 us, timed by the CPU cycle counter, captures them and shows the sample rate from the counts per slot (100.00 MHz expected). K2 does the same, then lowers the TIM1 period on PA8 (the FPGA clock, see SysInfo) one step at a time, measures at each step, and restores the original value. A bad step can leave capture dead until a power cycle. The last capture is replaced by the test capture. K3 or K4 returns.
 ## Notes for use
 
 If you press K4 (OK) while the system is waiting for a capture, it will trigger the output mode to send data out the P pins

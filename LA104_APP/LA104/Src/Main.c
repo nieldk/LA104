@@ -215,6 +215,13 @@ void main(void)
                 gBatFlag = 1;
                 ShowAllMenu();
               }
+              else if(gItemIndexNum[SETTING] == RATE_ITEM)
+              {
+                ShowRateTest();
+                M_Flag = 1;
+                gBatFlag = 1;
+                ShowAllMenu();
+              }
               if(gItemIndexNum[SETTING]<=RSTPARAM)
               {
                 DispFileInfo(File_ST);

@@ -1151,6 +1151,170 @@ static void PgPlay(u16 cyc, u8 two)
 }
 
 /*******************************************************************************
+* FunctionName : RateCap
+* Description  : Capture a pulse train from P1 (wired to CH1), 500 slots of 2 us
+*                timed by the CPU cycle counter. The sample rate follows from
+*                the counts per slot.
+* Param        : u32 *r  sample rate in MHz x 100
+* Return       : 0 = ok, 1 = no trigger, 2 = too few edges, 3 = unstable
+*******************************************************************************/
+static u8 RateCap(u32 *r)
+{
+  u32 d, sum = 0, mn = 0xFFFFFFFF, mx = 0;
+  u16 i, j, k = 0;
+  u8  Buf[4], info = 0;
+
+  memset(gSamplBuf, 0, RECORD_DEPTH * CNTx4K);
+  TriConfig();
+  FPGA_ReadWrite(SMPL_CLR, 1, 0);
+  Delay_mS(2);
+  PgN = 0;
+  for (i = 0; i < 500; i++) PgAdd((i & 1) ^ 1, 1);
+  PgPlay(144, 0);
+  for (i = 0; i < 200; i++)                           // wait for the trigger
+  {
+    info = (u8)(FPGA_ReadWrite(FPGA_INFO, 0, 0) >> 8);
+    if (info & FPGA_TRI) break;
+    Delay_mS(1);
+  }
+  if (!(info & FPGA_TRI)) return 1;
+  for (i = 0; i < 500; i++)                           // same settle as Process
+  {
+    if (FPGA_ReadWrite(FPGA_INFO, 0, 0) & (FPGA_FULL << 8)) break;
+    Delay_mS(1);
+  }
+
+  gFullmS = 500;
+  i = 0;
+  while ((i < RECORD_DEPTH) && gFullmS)               // read as Process does
+  {
+    d = FPGA_RW_4Byte(MEM_READ, 3, 0);
+    Buf[0] = (u8)d;
+    Buf[1] = (u8)(d >> 8);
+    Buf[2] = (u8)(d >> 16);
+    Buf[3] = (u8)(d >> 24);
+    if ((Buf[0] & (FPGA_EMPTY | FPGA_FULL)) == (FPGA_EMPTY | FPGA_FULL)) break;
+    if (Buf[0] & FPGA_EMPTY) continue;
+    if ((Buf[0] & FPGA_FULL) || !(Buf[0] & FPGA_BUSY))
+    {
+      memcpy(&gSamplBuf[CNTx4K * i], Buf, CNTx4K);
+      i++;
+      gFullmS = 500;
+    }
+  }
+
+  if (i < TRI_START_NUM + 20) return 2;
+  for (j = TRI_START_NUM + 2; j + 3 < i; j++, k++)    // skip first interval and the tail
+  {
+    d = TransformTime(j);
+    sum += d;
+    if (d < mn) mn = d;
+    if (d > mx) mx = d;
+  }
+  if (mx - mn > mn / 4) return 3;
+  *r = sum * 50 / k;                                  // counts / (k * 2 us), MHz x 100
+  return 0;
+}
+
+static void RateLine(u8 Row, const char *Label, u8 St, u32 r)
+{
+  u8 n[28];
+
+  if (St == 0) sprintf((char *)n, "%lu.%02lu MHz  ", (unsigned long)(r / 100), (unsigned long)(r % 100));
+  else         sprintf((char *)n, "%s", (St == 1) ? "no trigger" : (St == 2) ? "too few edges" : "unstable");
+  AboutLine(Row, Label, n);
+}
+
+// Set TIM1 (FPGA clock on PA8): CCR1 first when the period shrinks
+static void RateArr(u16 arr, u16 ccr)
+{
+  if (arr < TIM1->ARR) { TIM1->CCR1 = ccr; TIM1->ARR = arr; }
+  else                 { TIM1->ARR = arr; TIM1->CCR1 = ccr; }
+  TIM1->EGR = 1;                                      // load at once
+  Delay_mS(50);                                       // let the FPGA clock settle
+}
+
+/*******************************************************************************
+* FunctionName : ShowRateTest
+* Description  : Setting menu, sample rate test. K4 measures the rate, K2 also
+*                tries a shorter TIM1 period, then puts it back.
+*******************************************************************************/
+void ShowRateTest(void)
+{
+  u16 sv[5], a0, c0, a;
+  u32 r;
+  u8  St, row = 2, ex;
+  char lab[12];
+
+  Clr_Scrn(DAR);
+  Set_Color(DAR, YEL);
+  Show_Str6x8(12, 224, PRN, BOLD, (u8 *)"Sample rate test");
+  Set_Color(DAR, WHT);
+  Show_Str6x8(12, 198, PRN, THIN, (u8 *)"Wire P1 to CH1.");
+  Show_Str6x8(12, 185, PRN, THIN, (u8 *)"K4: measure the sample rate");
+  Show_Str6x8(12, 172, PRN, THIN, (u8 *)"K2: also try a shorter FPGA clock");
+  Show_Str6x8(12, 159, PRN, THIN, (u8 *)"    period (may stop capture until");
+  Show_Str6x8(12, 146, PRN, THIN, (u8 *)"    a power cycle)");
+  Show_Str6x8(12,  12, PRN, THIN, (u8 *)"K3: back");
+
+  gKeyActv = 0;
+  while ((*(volatile u16 *)&gKeyActv & (K2_ACTp | K3_ACTp | K4_ACTp)) == 0) { }
+  ex = (*(volatile u16 *)&gKeyActv & K2_ACTp) ? 1 : 0;
+  if (*(volatile u16 *)&gKeyActv & K3_ACTp)
+  {
+    gKeyActv = 0;
+    return;
+  }
+  gKeyActv = 0;
+
+  a0 = (u16)TIM1->ARR;
+  c0 = (u16)TIM1->CCR1;
+  if (ex && (!(TIM1->CR1 & 1) || (a0 < 2))) ex = 0;   // TIM1 is not the FPGA clock source
+
+  sv[0] = gItemParam[TRITYPE];
+  sv[1] = gItemParam[TRICOND];
+  sv[2] = gItemParam[TRIMASK];
+  sv[3] = gItemParam[TRIWIDTH];
+  sv[4] = WSet;
+  gItemParam[TRITYPE] = TRI_DiEQ;                     // CH1 falling edge
+  gItemParam[TRICOND] &= 0x00FF;
+  gItemParam[TRIMASK] = (gItemParam[TRIMASK] & 0x00FF) | 0x0E00;
+
+  Clr_Scrn(DAR);
+  Set_Color(DAR, YEL);
+  Show_Str6x8(12, 224, PRN, BOLD, (u8 *)"Sample rate test");
+  Set_Color(DAR, GRAY);
+  Show_Str6x8(12, 12, PRN, THIN, (u8 *)"Measuring, please wait");
+
+  St = RateCap(&r);
+  sprintf(lab, "ARR %-5u", a0);
+  RateLine(row++, lab, St, r);
+  for (a = a0 - 1; ex && (a >= 1) && (a + 3 >= a0); a--)
+  {
+    RateArr(a, a / 2 + 1);
+    St = RateCap(&r);
+    sprintf(lab, "ARR %-5u", a);
+    RateLine(row++, lab, St, r);
+  }
+  if (ex)
+  {
+    RateArr(a0, c0);                                  // back to the original clock
+    St = RateCap(&r);
+    RateLine(row++, "Restored ", St, r);
+  }
+
+  gItemParam[TRITYPE]  = sv[0];
+  gItemParam[TRICOND]  = sv[1];
+  gItemParam[TRIMASK]  = sv[2];
+  gItemParam[TRIWIDTH] = sv[3];
+  WSet = sv[4];
+
+  Set_Color(DAR, GRAY);
+  Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back              ");
+  WaitBack();
+}
+
+/*******************************************************************************
 * FunctionName : PIO_SendData
 * Description  : Send data on the programmable IO port
 * Param        : u8 Type Protocol type: EXT_SPI/EXT_UART/EXT_I2C

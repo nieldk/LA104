@@ -133,6 +133,7 @@ enum
 };
 #define   ABOUT_ITEM          6   /* Setting menu: About screen */
 #define   SYSINFO_ITEM        7   /* Setting menu: System info screen */
+#define   RATE_ITEM           8   /* Setting menu: Sample rate test */
 
 
 extern uc8 gItemMaxNum[], TimeUnitStr[][6], gInputSubParamBackup[][SUB_NUM], gItemIndexNumBackup[];
