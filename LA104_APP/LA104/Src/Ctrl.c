@@ -118,6 +118,13 @@ void DefaultTir(u8 Type)
     gItemParam[TIMEBASE] = tb;
     AzOn = 0;
     break;
+  case IN_UART:                           // start bit after 12 idle bits
+    cond = gInputSubParam[IN_UART][UART_INVERT_SIGN] ? 0x01 : 0;
+    w = 12 * (1000000 / BaudRate[gInputSubParam[IN_UART][UART_BAUD_RATE]]);
+    tb = gItemParam[TIMEBASE];            // finer base only when the width would not resolve
+    while ((tb > gItemParamMin[TIMEBASE]) && (SC(tb) > RX(w))) tb--;
+    gItemParam[TIMEBASE] = tb;
+    break;
   case IN_DMX:                            // end of break
     cond = 0x01;
     w = DMX_BREAK;
@@ -1396,8 +1403,6 @@ void PIO_SendData(u8 Type)
     break;
   case OUT_UART:
     memcpy(Buf, "LA104UART", 9);
-    ProgmIO_UARTTx(0xFF);                          // test: first BIOS call may lose its byte
-    __Bios(DELAYuS, 100);
     for (i = 0; i < 9; i++)
     {
       ProgmIO_UARTTx(Buf[i]);
