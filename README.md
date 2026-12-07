@@ -58,7 +58,7 @@ Select the output in the Out menu, then press OK while the menu is open, or pres
 |--------|-----|-------|
 | PWM | P1 = PWM1_CH1, P2 = PWM1_CH2 | Continuous square waves, no OK press needed. Settings (K2): enable, frequency 1 kHz to 1 MHz, duty 10% to 90% per channel. PWM2 has the same settings, its pins are not labelled |
 | SPI | P1 = MOSI, P2 = MISO, P3 = SCK, P4 = CS | 8 bytes "LA104SPI" |
-| I2C | P1 = SDA, P2 = SCL | Two writes: device 0x01, register 0x00, data 0x04, then device 0x10, register 0x22, data 0x33. Device byte sent as is, about 310 kHz, SDA released high in the ACK slot, so a loopback shows NACK. A pulse preamble, one dummy SDA fall and 24 us of idle come first. Both pins are driven push-pull, so only use it for loopback tests |
+| I2C | P1 = SDA, P2 = SCL | Two writes: device 0x01, register 0x00, data 0x04, then device 0x10, register 0x22, data 0x33. Device byte sent as is, about 310 kHz, SDA released high in the ACK slot, so a loopback shows NACK. A pulse preamble, five dummy SDA falls and 24 us of idle come first, so the trigger has some falls to skip. Both pins are driven push-pull, so only use it for loopback tests |
 | UART | P1 = UART_TX | 9 bytes "LA104UART", 8N1, baud rate set in the output sub menu (default 115200), 2 idle bits between bytes, 12 idle bits and a short pulse preamble first. Settings files saved before this row load 4800. |
 | CAN | P1 = CAN_TX | ID 0x123, data "LA104", 500 kbit/s, no ACK |
 | DMX | P1 = DMX_TX | Start code 00, then 01 80 FF |

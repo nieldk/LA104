@@ -131,13 +131,21 @@ static void PgI2cPre(void)
     u8 i;
 
     PgN = 0;
-    for(i = 0; i < 24; i++)                        // 48 edges, 51 us before the first START
+    for(i = 0; i < 40; i++)                        // 80 edges, 1 us pulses
     {
         PgAdd(1, 1);
         PgAdd(0, 1);
     }
-    PgAdd(1, 23);                                  // 24 us high, then one fall with SCL low: the
-    PgAdd(0, 1);                                   // first idle-width fall is skipped by the FPGA
+    for(i = 0; i < 8; i++)                         // 16 edges, 2 us pulses as in CAN
+    {
+        PgAdd(1, 2);
+        PgAdd(0, 2);
+    }
+    for(i = 0; i < 5; i++)                         // 5 falls after 24 us high, SCL low
+    {
+        PgAdd(1, 23);
+        PgAdd(0, 1);
+    }
     PgAdd(1, 1);
     PgAdd(3, 22);                                  // idle 24 us, longer than any SDA run in a frame
     PgSda = 1;
