@@ -131,7 +131,7 @@ static void PgI2cPre(void)
     u8 i;
 
     PgN = 0;
-    for(i = 0; i < 8; i++)
+    for(i = 0; i < 24; i++)                        // 48 edges, 51 us before the first START
     {
         PgAdd(1, 1);
         PgAdd(0, 1);
