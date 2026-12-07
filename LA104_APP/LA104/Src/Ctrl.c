@@ -1226,12 +1226,12 @@ static u8 RateCap(u32 *r)
     d = TransformTime(j);
     if ((d + lo / 8 >= lo) && (d <= lo + lo / 8)) { sum += d; c++; }
   }
-  if (c * 10 < k * 9)                                 // under 90 % usable
+  if (c * 2 < k)                                      // under half usable
   {
     *r = (lo << 12) | ((k - c > 0xFFF) ? 0xFFF : (k - c));   // median, rejected
     return 3;
   }
-  *r = sum * 50 / c;                                  // counts / (c * 2 us), MHz x 100
+  *r = (sum * 50 / c) | ((u32)(k - c) << 16);         // MHz x 100, rejected intervals above
   return 0;
 }
 
@@ -1239,7 +1239,7 @@ static void RateLine(u8 Row, const char *Label, u8 St, u32 r)
 {
   u8 n[28];
 
-  if (St == 0) sprintf((char *)n, "%lu.%02lu MHz  ", (unsigned long)(r / 100), (unsigned long)(r % 100));
+  if (St == 0) sprintf((char *)n, "%lu.%02lu MHz g%lu", (unsigned long)((r & 0xFFFF) / 100), (unsigned long)((r & 0xFFFF) % 100), (unsigned long)(r >> 16));
   else if (St == 1) sprintf((char *)n, "no trigger");
   else if (St == 2) sprintf((char *)n, "edges %lu", (unsigned long)r);
   else              sprintf((char *)n, "med %lu bad %lu", (unsigned long)(r >> 12), (unsigned long)(r & 0xFFF));
@@ -1258,17 +1258,21 @@ static void RateArr(u16 arr, u16 ccr)
 // Sub menu slot of the sample rate per input type
 uc8 gRateSlot[IN_TYPE_NUM] = { 0, 6, 2, 7, 2, 3, 1, 1 };
 
-// Counts per 20 ns the decoder asks for, limited by what its trigger can do
+// Rate codes: count per 60 ns and TIM1 period for 50, 100, 133 MHz
+static uc8 RateN[3]   = { 3, 6, 8 };
+static uc8 RateArrV[3] = { 7, 3, 2 };
+
+// Rate code the decoder asks for, limited by what its trigger can do
 static u8 RateWanted(u8 t)
 {
-  u8 q;
+  u8 p;
 
-  if ((t == IN_USER) || (t >= IN_TYPE_NUM)) return 2;
-  q = (u8)(1 << gInputSubParam[t][gRateSlot[t]]);
-  if (q > 4) q = 2;
+  if ((t == IN_USER) || (t >= IN_TYPE_NUM)) return 1;
+  p = gInputSubParam[t][gRateSlot[t]];
+  if (p > 2) p = 1;
   if (t == IN_CAN)                                    // idle width must fit the 16 bit trigger counter
-    while ((q > 1) && (5UL * CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]] * q > 0xFFFF)) q >>= 1;
-  return q;
+    while ((p > 0) && (10UL * CanBitTime[gInputSubParam[IN_CAN][IN_CAN_RATE]] * RateN[p] / 6 > 0xFFFF)) p--;
+  return p;
 }
 
 /*******************************************************************************
@@ -1278,12 +1282,12 @@ static u8 RateWanted(u8 t)
 *******************************************************************************/
 u8 ApplyRate(void)
 {
-  u8  q = RateWanted(gItemParam[INTYPE]);
-  u16 arr = (q == 1) ? 7 : (q == 4) ? 1 : 3;          // 50, 200, 100 MHz
+  u8  p = RateWanted(gItemParam[INTYPE]);
+  u16 arr = RateArrV[p];
 
-  if ((q == gRateQ) && (TIM1->ARR == arr)) return 0;
+  if ((RateN[p] == gRateN) && (TIM1->ARR == arr)) return 0;
   RateArr(arr, arr / 2 + 1);
-  gRateQ = q;
+  gRateN = RateN[p];
   return 1;
 }
 

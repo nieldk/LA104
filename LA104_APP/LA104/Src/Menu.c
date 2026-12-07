@@ -43,7 +43,7 @@ uc8  BaudRateStr[][7] = { " 4800 ", " 9600 ", " 14400", " 19200", " 38400", " 56
 uc8  CanRateStr[][7] = { " 1000K", " 800K ", " 500K ", " 250K ", " 125K ", " 100K ",
     "  50K ", "  20K ", };
 uc8  UsbSpeedStr[][7] = { " Low  ", " Full ", };
-uc8  SRateStr[][7] = { "  50M ", " 100M ", " 200M " };
+uc8  SRateStr[][7] = { "  50M ", " 100M ", " 133M " };
 uc8  SourceStr[][7] = { " CH_1 ", " CH_2 ", " CH_3 ", " CH_4 ", };
 
 uc8  Freq_Str[][7] = { " 10Hz ", " 20Hz ", " 50Hz ", " 100Hz",

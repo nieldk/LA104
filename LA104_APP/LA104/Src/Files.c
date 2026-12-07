@@ -381,6 +381,14 @@ static u8 VcdNum(u32 n)
     return 0;
 }
 
+static u8 VcdNum64(u64 n);
+
+// Time stamp: counts, or ps at 133 MHz
+static u8 VcdTs(u32 t)
+{
+    return (gRateN == 8) ? VcdNum64((u64)t * 7500) : VcdNum(t);
+}
+
 static u8 VcdSave(u16 FileNo)
 {
     u8  pFileName[12] = "DATA    VCD";
@@ -398,8 +406,8 @@ static u8 VcdSave(u16 FileNo)
     gVl = 0;
     gVcl = pCluster;
 
-    Err |= VcdStr((gRateQ == 4) ? "$timescale 5 ns $end\r\n$scope module la104 $end\r\n" :
-                      (gRateQ == 1) ? "$timescale 20 ns $end\r\n$scope module la104 $end\r\n" :
+    Err |= VcdStr((gRateN == 8) ? "$timescale 1 ps $end\r\n$scope module la104 $end\r\n" :
+                      (gRateN == 3) ? "$timescale 20 ns $end\r\n$scope module la104 $end\r\n" :
                       "$timescale 10 ns $end\r\n$scope module la104 $end\r\n");
     for(ch = 0; ch < 4; ch++)
     {
@@ -426,7 +434,7 @@ static u8 VcdSave(u16 FileNo)
         Cur = TransStatusData(i);
         if(Cur == Last) continue;
         Err |= VcdPut('#');
-        Err |= VcdNum(TransTime);
+        Err |= VcdTs(TransTime);
         Err |= VcdStr("\r\n");
         LastT = TransTime;
         for(ch = 0; ch < 4; ch++)
@@ -443,7 +451,7 @@ static u8 VcdSave(u16 FileNo)
     if(TransTime > LastT)                      // mark the end of the capture
     {
         Err |= VcdPut('#');
-        Err |= VcdNum(TransTime);
+        Err |= VcdTs(TransTime);
         Err |= VcdStr("\r\n");
     }
     if(Err) return FILE_RW_ERR;
@@ -673,7 +681,7 @@ static u8 SrSave(u16 FileNo)
     for(i = TRI_START_NUM + 1; i < RECORD_DEPTH; i++) T += TransformTime(i);
     End  = T + 1;                                               // last state lasts one sample
     D    = (End + SR_MAX_SMP - 1) / SR_MAX_SMP;                 // decimation factor
-    Rate = (50000000UL * gRateQ + D / 2) / D;
+    Rate = (50000000UL * gRateN / 3 + D / 2) / D;
 
     gVk = 0;
     gVl = 0;
