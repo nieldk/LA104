@@ -26,6 +26,7 @@ void SWD_AnalyzeFrame(void);
 void Show_SWD_AnalyzeData(void);
 void CAN_AnalyzeFrame(void);
 extern uc32 CanBitTime[];
+extern uc16 BaudRate[];
 #define DMX_BREAK   8800    // minimum break, 88 us, 10 ns units
 void Show_CAN_AnalyzeData(void);
 void USB_AnalyzeFrame(void);
