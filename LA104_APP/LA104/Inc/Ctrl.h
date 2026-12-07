@@ -3,6 +3,8 @@
 
 #include "STM32F10x.h"
 
+#define  APP_VER           "V2.0.0"
+
 #define  PWM1              0
 #define  PWM2              1
 #define  PWM_NUM1          0

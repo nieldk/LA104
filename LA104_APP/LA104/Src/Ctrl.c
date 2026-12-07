@@ -1038,7 +1038,8 @@ void ShowAbout(void)
   AboutLine(12, "Battery  ", n);
 
   Set_Color(DAR, YEL);
-  Show_Str6x8(12, 224 - 13 * 14, PRN, BOLD, (u8 *)"Software");
+  Show_Str6x8(12, 224 - 13 * 13, PRN, BOLD, (u8 *)"Software");
+  AboutLine(14, "Version  ", (u8 *)APP_VER);
   AboutLine(15, "Build    ", (u8 *)(__DATE__ " " __TIME__));
 
   Set_Color(DAR, GRAY);
