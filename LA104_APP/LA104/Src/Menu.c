@@ -163,6 +163,10 @@ uc8  SWD_SetStr[][16] = {
     "Data Format:   ", "Sample Rate:   ",
 };
 
+uc8  OutUart_SetStr[][16] = {
+    "Baud Rate:     ",
+};
+
 uc8  TimeSetStr[][13] = {
     "TimeBase: ", "T1.Pos  : ", "T2.Pos  : ", "X .Pos  : ", "T0.Pos  : ", "ZC.Pos :  ",
 };
@@ -281,7 +285,7 @@ u8 gOutSubParam[][SUB_NUM] = {
     { 0, 10, 5, 5, 0, 10, 5, 5 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
-    { 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 7, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -292,7 +296,7 @@ uc8 gOutSubParamBackup[][SUB_NUM] = {
     { 0, 10, 5, 5, 0, 10, 5, 5 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
-    { 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 7, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -303,7 +307,7 @@ uc8 gOutSubParamMax[][SUB_NUM] = {
     { 1, 15, 9, 9, 1, 15, 9, 9 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
-    { 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 11, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -951,7 +955,7 @@ void ShowPopWindow(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol
         memcpy(&Str[LEN * 0], "       ", 7);
         memcpy(&Str[LEN * 0 + 1], &OutputTypeStr[gItemParam[OUTTYPE]], 4);
 
-        if(gItemParam[OUTTYPE] == OUT_PWM)
+        if((gItemParam[OUTTYPE] == OUT_PWM) || (gItemParam[OUTTYPE] == OUT_UART))
         {
             Disp_Str6x8(x0 + 6 * 17 + 2, y0 + 4 + 14 * 4, YEL, DAR, SYMB, BOLD, "mn");
         }
@@ -1190,6 +1194,11 @@ void ShowSubItem(u8 NowMenu, u8 NowItme)
             ShowSubPop(160, 195, 6 * 25, 6 + 14 * (OUT_SUB_MAX_NUM + 1), YEL, DAR, char_str, param_str, PWM_PARAM_STR_LEN);
 
             break;
+        case OUT_UART:
+            char_str = (u8 *)OutUart_SetStr;
+            memcpy(&param_str[LEN * 0], &BaudRateStr[gOutSubParam[OUT_UART][0]], UART_PARAM_STR_LEN);
+            ShowSubPop(160, 195, 6 * 25, 6 + 14 * (OUT_SUB_MAX_NUM + 1), YEL, DAR, char_str, param_str, UART_PARAM_STR_LEN);
+            break;
         default:
             break;
         }
@@ -1235,7 +1244,7 @@ void ShowSubPop(u16 x0, u16 y0, u16 Width, u16 Height, u16 WinCol, u16 BlkCol, u
         }
         break;
     case OUT_TYPE:
-        if(gItemParam[OUTTYPE] == OUT_PWM)
+        if((gItemParam[OUTTYPE] == OUT_PWM) || (gItemParam[OUTTYPE] == OUT_UART))
         {
             ShowOutSubPopStr(x0, y0, OUT_SUB_MAX_NUM, OUT_SUB_INDEX_NUM, CharStr, ParamStr, 16, 9, 16, ParamStrWidth);
         }

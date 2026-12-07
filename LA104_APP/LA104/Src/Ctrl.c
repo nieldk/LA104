@@ -1390,7 +1390,6 @@ void PIO_SendData(u8 Type)
 #define STRLEN  8
   
   u8 Buf[20] = { 0 };
-  u8 i = 0;
   
   switch (Type)
   {
@@ -1405,12 +1404,8 @@ void PIO_SendData(u8 Type)
     break;
   case OUT_UART:
     memcpy(Buf, "LA104UART", 9);
-    for (i = 0; i < 9; i++)
-    {
-      ProgmIO_UARTTx(Buf[i]);
-      __Bios(DELAYuS, 100);
-      //          Delay_mS(1);
-    }
+    PgUart(Buf, 9);
+    PgPlay(720000 / BaudRate[gOutSubParam[OUT_UART][0]], 0);   // 72 MHz cycles per bit
     break;
     
   case OUT_CAN:

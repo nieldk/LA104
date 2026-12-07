@@ -89,7 +89,7 @@ void main(void)
             }
             else if(Menu.index == OUT_TYPE)
             {
-              if(gItemParam[OUTTYPE]==OUT_PWM)
+              if((gItemParam[OUTTYPE] == OUT_PWM) || (gItemParam[OUTTYPE] == OUT_UART))
               {
                 ShowSubItem(Menu.index, gItemIndexNum[Menu.index]);
                 Item.flag = 0;

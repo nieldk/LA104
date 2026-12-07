@@ -84,6 +84,22 @@ static void PgCan(u16 id, const u8 *d, u8 len)
     PgAdd(1, 4);
 }
 
+// UART frames on P1: preamble, 12 idle bits (the UART trigger needs 10), 8N1, LSB first
+static void PgUart(const u8 *d, u8 n)
+{
+    u8 k, i;
+
+    PgN = 0;
+    PgPre();
+    PgAdd(1, 12);
+    for(k = 0; k < n; k++)
+    {
+        PgAdd(0, 1);
+        for(i = 0; i < 8; i++) PgAdd((u8)((d[k] >> i) & 1), 1);
+        PgAdd(1, 3);                                   // stop bit and 2 idle bits
+    }
+}
+
 /*********************************** DMX ************************************/
 
 static void PgDmx(const u8 *d, u8 n)
