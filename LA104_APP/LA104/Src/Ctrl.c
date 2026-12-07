@@ -16,10 +16,6 @@ u16 X_Position = 0;
 u32 TransPointSum = 0;
 u32 DiffTime = 0;
 
-u8  gPgDiag = 0;                        // K4 output state below is valid
-u16 gPgMs = 0;                          // ms from arming to K4, 1000 = 1000 or more
-u8  gPgPre = 0, gPgPost = 0;            // FPGA info before and after the output
-
 u8  gRunFlag = 0;
 u8  gXposiAdd = 0;
 u8  gXposiDec = 0;
@@ -203,7 +199,6 @@ void Process(void)
   FPGA_ReadWrite(SMPL_CLR, 1, 0);                     // Clear the sampling memory in the FPGA
   Delay_mS(2);
   gFullmS = 1000;                                     // Wait for the sampling time 
-  gPgDiag = 0;
   //  Ignore the key state from before saving, to be adjusted later
   //  Delay_mS(500);
   do                                                  // Wait for the trigger condition
@@ -221,17 +216,7 @@ void Process(void)
     { // If the user presses K4 send out some test data 
       Beep_mS(50);
       gKeyActv = 0;
-      if (!gPgDiag)                                   // first K4 of this capture
-      {
-        gPgMs = 1000 - gFullmS;
-        gPgPre = (u8)(FPGA_ReadWrite(FPGA_INFO, 0, 0) >> 8);
-      }
       PIO_SendData(gItemParam[OUTTYPE]);
-      if (!gPgDiag)
-      {
-        gPgPost = (u8)(FPGA_ReadWrite(FPGA_INFO, 0, 0) >> 8);
-        gPgDiag = 1;
-      }
     }
   }while ((SampInfo & FPGA_TRI) == 0);                 // Tri
   //  while ((SampInfo & FPGA_FULL) == 0);                // Full
