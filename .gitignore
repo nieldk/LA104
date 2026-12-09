@@ -1,6 +1,7 @@
 
 *.out
 *.hex
+*.tmp
 LA104_APP/Temp/
 LA104_APP/LA104/settings/LA104_APP.cspy.bat
 LA104_APP/LA104/settings/LA104_APP.cspy.bat
