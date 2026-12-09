@@ -961,11 +961,77 @@ void ShutdownTest(void)
   
 }
 
-// Wait for K3/K4, K1+K4 still takes a screenshot
-static void WaitBack(void)
+// Easter egg code, entered on the About screen
+static const u16 EggCode[8] =
+  { K1_ACTp, K1_ACTp, K2_ACTp, K2_ACTp, K3_ACTp, K4_ACTp, K3_ACTp, K4_ACTp };
+
+// Parabolic sine, phase 0..1023, result -r..r
+static s16 EggSin(u16 p, s16 r)
 {
+  s32 v;
+
+  p &= 1023;
+  v = (p < 512) ? (s32)p * (512 - p) : -(s32)(p - 512) * (1024 - p);
+  return (s16)(v * r / 65536);
+}
+
+// Next code position for the released keys k, 8 when the code is complete
+static u8 EggStep(u8 pos, u16 k)
+{
+  if (k == EggCode[pos]) return pos + 1;
+  return (k == EggCode[0]) ? 1 : 0;
+}
+
+// Draw the curve in the four channel colours, or erase it
+static void EggPlot(u16 ph, u8 on)
+{
+  static const u16 col[4] = { CYN, YEL, PUR, GRN };
+  u16 i, t;
+
+  for (i = 0; i < 600; i++)
+  {
+    t = (u32)i * 1024 / 600;
+    Set_Posi(160 + EggSin(3 * t + ph, 130), 112 + EggSin(2 * t, 90));
+    Set_Pixel(on ? col[i / 150] : DAR);
+  }
+}
+
+/*******************************************************************************
+* FunctionName : EggRun
+* Description  : Drifting Lissajous curve and a line of text for 10 s.
+*                Any key ends it.
+*******************************************************************************/
+static void EggRun(void)
+{
+  u16 ph = 0, ms = 0, t0, t1;
+
+  Clr_Scrn(DAR);
+  Set_Color(DAR, YEL);
+  Show_Str6x8(106, 224, PRN, BOLD, (u8 *)"You got rickrolled");
   gKeyActv = 0;
-  while ((*(volatile u16 *)&gKeyActv & (K3_ACTp | K4_ACTp)) == 0)
+  t0 = *(volatile u16 *)&gmS;
+  while ((ms < 10000) && ((*(volatile u16 *)&gKeyActv & Kn_ACTp) == 0))
+  {
+    EggPlot(ph, 0);
+    ph += 12;
+    EggPlot(ph, 1);
+    Delay_mS(20);
+    t1 = *(volatile u16 *)&gmS;
+    ms += (t1 + 1000 - t0) % 1000;
+    t0 = t1;
+  }
+  gKeyActv = 0;
+}
+
+// Wait for K3/K4, K1+K4 still takes a screenshot.
+// With egg set the egg code is watched; once it ran, 1 is returned.
+static u8 WaitBack(u8 egg)
+{
+  u8  pos = 0;
+  u16 k;
+
+  gKeyActv = 0;
+  for (;;)
   {
     if ((~__Bios(KEYnDEV, BITMAP) & KEYSBIT) == (K1_HOLD | K4_HOLD))
     {
@@ -973,8 +1039,19 @@ static void WaitBack(void)
       while (~__Bios(KEYnDEV, BITMAP) & KEYSBIT);       // release, so K4 does not exit
       gKeyActv = 0;
     }
+    k = *(volatile u16 *)&gKeyActv & Kn_ACTp;
+    if (k == 0) continue;
+    gKeyActv = 0;
+    if (egg) pos = EggStep(pos, k);
+    if (pos == 8)
+    {
+      EggRun();
+      return 1;
+    }
+    if ((k & (K3_ACTp | K4_ACTp)) && (pos < 5)) break;  // K3/K4 in the code do not exit
   }
   gKeyActv = 0;
+  return 0;
 }
 
 
@@ -1010,12 +1087,8 @@ static void AboutLine(u8 Row, const char *Label, const u8 *Val)
   Show_Str6x8(12 + 6 * 9, y, PRN, THIN, (u8 *)Val);
 }
 
-/*******************************************************************************
-* FunctionName : ShowAbout
-* Description  : Full screen author, donation, hardware and software info.
-*                Returns on K3 or K4.
-*******************************************************************************/
-void ShowAbout(void)
+// Draw the About screen
+static void AboutDraw(void)
 {
   u8 s[24], n[12];
 
@@ -1050,8 +1123,19 @@ void ShowAbout(void)
 
   Set_Color(DAR, GRAY);
   Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back");
+}
 
-  WaitBack();
+/*******************************************************************************
+* FunctionName : ShowAbout
+* Description  : Full screen author, donation, hardware and software info.
+*                Returns on K3 or K4.
+*******************************************************************************/
+void ShowAbout(void)
+{
+  do
+  {
+    AboutDraw();
+  } while (WaitBack(1));                                // 1: the egg ran, draw again
 }
 
 /*******************************************************************************
@@ -1119,7 +1203,7 @@ void ShowSysInfo(void)
   Set_Color(DAR, GRAY);
   Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back");
 
-  WaitBack();
+  WaitBack(0);
 }
 
 #define PG_DEMCR     (*(volatile u32 *)0xE000EDFC)
@@ -1384,7 +1468,7 @@ void ShowRateTest(void)
 
   Set_Color(DAR, GRAY);
   Show_Str6x8(12, 12, PRN, THIN, (u8 *)"K3/K4: back              ");
-  WaitBack();
+  WaitBack(0);
 }
 
 /*******************************************************************************
